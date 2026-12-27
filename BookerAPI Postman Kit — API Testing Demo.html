@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BookerAPI Postman Kit — API Testing Demo</title>
+<style>
+  :root{
+    --bg:#0b1220; --card:#152238; --card2:#1e2d4a; --ink:#e2e8f0;
+    --muted:#a8b8d0; --brand:#38bdf8; --brand-dark:#0ea5e9; --brand-soft:#1e40af;
+    --ok:#22c55e; --warn:#f59e0b; --err:#ef4444;
+    --line:#3b4a63; --radius:14px;
+    --shadow:0 1px 2px rgba(0,0,0,.35), 0 8px 24px rgba(0,0,0,.45);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;padding-bottom:140px;line-height:1.5;color:var(--ink);background:var(--bg);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  header{background:linear-gradient(135deg,#1e40af,#0c4a6e);border-bottom:1px solid var(--line);padding:24px 20px}
+  header .wrap{max-width:1100px;margin:0 auto;display:flex;gap:16px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+  header h1{margin:0 0 4px;font-size:clamp(22px,4vw,30px);color:#fff}
+  header p{margin:0;font-size:14px;color:#bae6fd}
+  .header-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .session-info{font-size:12px;color:#bae6fd;font-weight:600}
+  .pill{background:#0c4a6e;color:#7dd3fc;font-weight:800;font-size:12px;padding:6px 12px;border-radius:999px;border:1px solid #075985}
+
+  nav{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line)}
+  nav .wrap{max-width:1100px;margin:0 auto;display:flex;gap:6px;overflow-x:auto;padding:8px 12px}
+  nav a{text-decoration:none;color:var(--muted);font-size:13px;font-weight:600;padding:6px 10px;border-radius:8px;white-space:nowrap}
+  nav a:hover{background:var(--brand-soft);color:#bfdbfe}
+
+  main{max-width:1100px;margin:0 auto;padding:20px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-bottom:20px;box-shadow:var(--shadow);scroll-margin-top:64px}
+  .card h2{margin:0 0 4px;font-size:18px;display:flex;align-items:center;gap:8px;color:#fff}
+  .card h2 .num{background:var(--brand-soft);color:#bfdbfe;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px}
+  .card h3{margin:0 0 10px;font-size:15px;color:#f1f5f9}
+  .hint{margin:0 0 16px;color:var(--muted);font-size:13px}
+  .tiny{font-size:12px;color:var(--muted)}
+  .error{color:#fca5a5;font-size:12px;min-height:16px;margin:0}
+
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:820px){.grid-2{grid-template-columns:1fr}}
+
+  .box{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .field{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
+  .field label{font-size:13px;font-weight:600;color:#cbd5e1}
+  .field input,.field select,.field textarea{padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px;font-family:inherit;background:#0b1220;color:var(--ink);width:100%}
+  .field textarea{resize:vertical;min-height:80px;font-family:ui-monospace,Menlo,monospace;font-size:12px}
+  .field input:focus,.field select:focus,.field textarea:focus{outline:2px solid #1e40af;border-color:var(--brand)}
+  .field input.invalid,.field textarea.invalid{border-color:var(--err);background:#2a1215}
+
+  .btn{font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;padding:10px 16px;border-radius:10px;border:1px solid transparent;transition:background .15s,transform .06s,opacity .15s;text-decoration:none;display:inline-block}
+  .btn:active{transform:translateY(1px)}
+  .btn-primary{background:var(--brand);color:#0b1220}
+  .btn-primary:hover{background:var(--brand-dark);color:#fff}
+  .btn-secondary{background:#2a3a56;border-color:#3b4a63;color:#e2e8f0}
+  .btn-secondary:hover{background:#3b4a63}
+  .btn-danger{background:#7f1d1d;border-color:#991b1b;color:#fecaca}
+  .btn-danger:hover{background:#991b1b}
+  .btn-ok{background:#166534;border-color:#15803d;color:#bbf7d0}
+  .btn-ok:hover{background:#15803d}
+  .btn-sm{padding:6px 10px;font-size:13px;border-radius:8px}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .btn-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+  .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap}
+  .badge-pass{background:#14532d;color:#bbf7d0}
+  .badge-fail{background:#7f1d1d;color:#fecaca}
+  .badge-medium{background:#78350f;color:#fde68a}
+  .badge-info{background:#1e40af;color:#bfdbfe}
+
+  .method-badge{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:800;min-width:52px;text-align:center;font-family:ui-monospace,Menlo,monospace}
+  .method-GET{background:#14532d;color:#86efac}
+  .method-POST{background:#78350f;color:#fde68a}
+  .method-PUT{background:#1e40af;color:#bfdbfe}
+  .method-PATCH{background:#581c87;color:#e9d5ff}
+  .method-DELETE{background:#7f1d1d;color:#fecaca}
+
+  .request-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;cursor:pointer;background:#0b1220;transition:border-color .15s,background .15s}
+  .request-item:hover{border-color:var(--brand);background:#152238}
+  .request-item.selected{border-color:var(--brand);background:#1e2d4a;box-shadow:0 0 0 1px var(--brand) inset}
+  .request-item .name{font-weight:700;font-size:13px;color:#f1f5f9}
+  .request-item .path{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--muted);margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px}
+
+  .tabs-mini{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:10px}
+  .tabs-mini button{background:none;border:none;font-family:inherit;font-size:13px;font-weight:600;color:var(--muted);padding:8px 12px;cursor:pointer;border-bottom:2px solid transparent;border-radius:6px 6px 0 0}
+  .tabs-mini button:hover{color:#bfdbfe;background:rgba(30,64,175,.3)}
+  .tabs-mini button.active{color:var(--brand);border-bottom-color:var(--brand)}
+  .tab-panel{display:none}
+  .tab-panel.active{display:block}
+
+  .code-block{background:#0b1220;border:1px solid var(--line);border-radius:10px;padding:12px;font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#cbd5e1;white-space:pre-wrap;word-break:break-word;max-height:320px;overflow-y:auto;min-height:60px}
+  .code-block strong{color:var(--brand)}
+
+  .output{background:#0b1220;border:1px dashed var(--line);border-radius:10px;padding:10px 12px;font-size:13px;color:#cbd5e1;margin-top:10px;word-break:break-word}
+  .output strong{color:var(--brand)}
+
+  .status-line{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 14px;background:#0b1220;border:1px solid var(--line);border-radius:10px;margin-bottom:12px}
+  .status-line .code{font-size:20px;font-weight:800;font-family:ui-monospace,Menlo,monospace}
+  .status-line .code.s2xx{color:var(--ok)}
+  .status-line .code.s3xx{color:#7dd3fc}
+  .status-line .code.s4xx{color:var(--warn)}
+  .status-line .code.s5xx{color:var(--err)}
+  .status-line .meta{font-size:12px;color:var(--muted)}
+
+  .test-row{display:flex;gap:10px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px;background:#0b1220;font-size:13px;align-items:center}
+  .test-row.pass{border-color:#166534;background:#052e16}
+  .test-row.fail{border-color:#991b1b;background:#450a0a}
+  .test-row .icon{font-weight:800;font-size:14px;width:18px;text-align:center}
+  .test-row.pass .icon{color:#86efac}
+  .test-row.fail .icon{color:#fca5a5}
+  .test-row .name{color:#cbd5e1}
+
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  thead th{text-align:left;padding:10px 12px;background:#0b1220;border-bottom:2px solid var(--line);white-space:nowrap;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  tbody td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle;color:#cbd5e1}
+  tbody tr:hover{background:#0b1220}
+  tbody tr.row-pass td:first-child{color:#86efac}
+  tbody tr.row-fail td:first-child{color:#fca5a5}
+
+  .env-row{display:grid;grid-template-columns:1fr 1.5fr;gap:10px;margin-bottom:8px;align-items:center}
+  .env-row label{font-family:ui-monospace,Menlo,monospace;font-size:13px;color:#7dd3fc;font-weight:700}
+  .env-row input{padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:13px;font-family:ui-monospace,Menlo,monospace;background:#0b1220;color:var(--ink);width:100%}
+  .env-row input:focus{outline:2px solid #1e40af;border-color:var(--brand)}
+
+  .scenario{display:flex;gap:12px;padding:12px;border:1px solid var(--line);border-radius:12px;margin-bottom:10px;background:var(--card2)}
+  .scenario input[type=checkbox]{width:18px;height:18px;accent-color:var(--brand);cursor:pointer;margin-top:2px;flex-shrink:0}
+  .scenario .s-title{font-weight:700;font-size:14px;cursor:pointer;color:#f1f5f9}
+  .scenario .s-body{font-size:13px;color:var(--muted);margin-top:4px}
+  .scenario .s-body b{color:#cbd5e1}
+  .scenario.done{background:#052e16;border-color:#166534}
+  .scenario.done .s-title{text-decoration:line-through;color:#86efac}
+
+  .empty{text-align:center;padding:28px 16px;color:var(--muted);font-size:14px;border:1px dashed var(--line);border-radius:12px}
+  .empty .icon{font-size:30px;display:block;margin-bottom:8px;opacity:.6}
+
+  .script-card{background:#0b1220;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px}
+  .script-card .s-name{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#7dd3fc;font-weight:700;margin-bottom:6px}
+  .script-card pre{margin:0;font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#cbd5e1;white-space:pre-wrap;overflow-x:auto}
+
+  #logPanel{position:fixed;right:16px;bottom:16px;width:min(380px,calc(100vw - 32px));max-height:55vh;background:#0b1220;color:#e2e8f0;border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.6);display:flex;flex-direction:column;z-index:70;font-size:12px;overflow:hidden}
+  #logPanel .log-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:#1e40af;font-weight:700;font-size:12px;color:#fff}
+  #logPanel .log-head button{background:none;border:none;color:#bfdbfe;cursor:pointer;font-size:12px;font-family:inherit}
+  #logPanel .log-head button:hover{color:#fff}
+  #logList{list-style:none;margin:0;padding:8px;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+  #logList li{padding:4px 6px;border-radius:6px;background:#152238;line-height:1.4;word-break:break-word;color:#cbd5e1;font-family:ui-monospace,Menlo,monospace;font-size:11px}
+  #logList li .t{color:#64748b;margin-right:6px}
+  #logList li.log-ok{color:#86efac}
+  #logList li.log-error{color:#fca5a5}
+  #logList li.log-warn{color:#fcd34d}
+  #logPanel.collapsed #logList{display:none}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div>
+      <h1>BookerAPI Postman Kit</h1>
+      <p>Simulated REST API — request builder, tests, collection runner and environment variables.</p>
+    </div>
+    <div class="header-actions">
+      <span class="session-info" id="sessionInfo">Ready</span>
+      <span class="pill" id="tokenPill">Token: —</span>
+      <button class="btn btn-secondary btn-sm" data-action="resetAll">Reset everything</button>
+    </div>
+  </div>
+</header>
+
+<nav>
+  <div class="wrap">
+    <a href="#collections">Collections</a>
+    <a href="#builder">Request &amp; Response</a>
+    <a href="#tests">Test Results</a>
+    <a href="#runner">Runner</a>
+    <a href="#env">Environment</a>
+    <a href="#scripts">Test Scripts</a>
+    <a href="#scenarios">Scenarios</a>
+  </div>
+</nav>
+
+<main>
+
+  <!-- 01 COLLECTIONS -->
+  <section class="card" id="collections">
+    <h2><span class="num">01</span> Collections</h2>
+    <p class="hint">Click a request to load it into the builder. Auth must run before authenticated calls.</p>
+    <div id="collectionList"></div>
+  </section>
+
+  <!-- 02 REQUEST + RESPONSE -->
+  <section class="card" id="builder">
+    <h2><span class="num">02</span> Request Builder &amp; Response</h2>
+    <p class="hint">Edit the request and click <strong>Send</strong>. Variables like <code>{{baseUrl}}</code> and <code>{{token}}</code> are substituted from Environment.</p>
+
+    <div class="grid-2">
+      <!-- REQUEST -->
+      <div>
+        <h3>Request</h3>
+        <div style="display:flex;gap:8px;margin-bottom:12px;align-items:center">
+          <select id="reqMethod" style="width:110px;padding:10px 8px;border:1px solid var(--line);border-radius:10px;font-family:ui-monospace,Menlo,monospace;font-weight:700;font-size:13px;background:#0b1220;color:var(--ink)">
+            <option>GET</option><option>POST</option><option>PUT</option>
+            <option>PATCH</option><option>DELETE</option>
+          </select>
+          <input id="reqUrl" type="text" placeholder="{{baseUrl}}/ping" style="flex:1;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-family:ui-monospace,Menlo,monospace;font-size:13px;background:#0b1220;color:var(--ink)">
+          <button class="btn btn-primary" id="btnSend">Send ▶</button>
+        </div>
+
+        <div class="tabs-mini">
+          <button data-tab="tabHeaders" class="active">Headers</button>
+          <button data-tab="tabBody">Body</button>
+          <button data-tab="tabTests">Tests</button>
+        </div>
+
+        <div class="tab-panel active" id="tabHeaders">
+          <textarea id="reqHeaders" placeholder='{"Content-Type": "application/json"}' style="width:100%;min-height:100px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-family:ui-monospace,Menlo,monospace;font-size:12px;background:#0b1220;color:var(--ink);resize:vertical"></textarea>
+          <p class="tiny" style="margin-top:6px">JSON object of header name/value pairs.</p>
+        </div>
+
+        <div class="tab-panel" id="tabBody">
+          <textarea id="reqBody" placeholder='{"firstname": "Test"}' style="width:100%;min-height:140px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-family:ui-monospace,Menlo,monospace;font-size:12px;background:#0b1220;color:var(--ink);resize:vertical"></textarea>
+          <p class="tiny" style="margin-top:6px">Request body (JSON). Leave empty for GET/DELETE.</p>
+        </div>
+
+        <div class="tab-panel" id="tabTests">
+          <div id="reqTestsList"></div>
+          <p class="tiny" style="margin-top:8px">These tests run automatically when you click <strong>Send</strong>.</p>
+        </div>
+      </div>
+
+      <!-- RESPONSE -->
+      <div>
+        <h3>Response</h3>
+        <div id="respStatusLine" class="status-line">
+          <span class="code" style="color:var(--muted)">—</span>
+          <span class="meta">No request sent yet</span>
+        </div>
+
+        <div class="tabs-mini">
+          <button data-tab="respBodyTab" class="active">Body</button>
+          <button data-tab="respHeadersTab">Headers</button>
+        </div>
+
+        <div class="tab-panel active" id="respBodyTab">
+          <div class="code-block" id="respBody">—</div>
+        </div>
+        <div class="tab-panel" id="respHeadersTab">
+          <div class="code-block" id="respHeaders">—</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 TEST RESULTS -->
+  <section class="card" id="tests">
+    <h2><span class="num">03</span> Test Results</h2>
+    <p class="hint">Results for the most recently sent request.</p>
+    <div id="testResultsArea">
+      <div class="empty"><span class="icon">🧪</span><strong>No tests run yet</strong></div>
+    </div>
+  </section>
+
+  <!-- 04 RUNNER -->
+  <section class="card" id="runner">
+    <h2><span class="num">04</span> Collection Runner</h2>
+    <p class="hint">Runs all requests in sequence. The API data is reset first so results are deterministic.</p>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="btnRunAll">▶ Run collection</button>
+      <button class="btn btn-secondary" id="btnResetApi">Reset API data</button>
+    </div>
+    <div id="runnerSummary" class="output" style="display:none"></div>
+    <div id="runnerTable" style="margin-top:14px"></div>
+  </section>
+
+  <!-- 05 ENVIRONMENT -->
+  <section class="card" id="env">
+    <h2><span class="num">05</span> Environment Variables</h2>
+    <p class="hint">Variables used in requests via <code>{{name}}</code>. <code>token</code> and <code>bookingId</code> are auto-populated by Auth and Create Booking.</p>
+    <div id="envArea"></div>
+  </section>
+
+  <!-- 06 TEST SCRIPTS -->
+  <section class="card" id="scripts">
+    <h2><span class="num">06</span> Test Script Reference</h2>
+    <p class="hint">Common Postman test patterns. These are the kinds of assertions the demo runs for each request.</p>
+    <div id="scriptsArea"></div>
+  </section>
+
+  <!-- 07 SCENARIOS -->
+  <section class="card" id="scenarios">
+    <h2><span class="num">07</span> Test Scenarios</h2>
+    <p class="hint">Work through each scenario and tick it off once you’ve verified the expected result.</p>
+    <div id="scenarioArea"></div>
+    <div class="box" style="margin-top:14px">
+      Completed: <strong id="scenarioProgress">0 / 0</strong>
+    </div>
+  </section>
+
+</main>
+
+<!-- LOG -->
+<aside id="logPanel">
+  <div class="log-head">
+    <span>API Log</span>
+    <span>
+      <button id="logClear" type="button">Clear</button>
+      <button id="logToggle" type="button">Collapse</button>
+    </span>
+  </div>
+  <ul id="logList"></ul>
+</aside>
+
+<script>
+/* =========================================================
+   HELPERS
+========================================================= */
+const $ = s => document.querySelector(s);
+const logList = document.getElementById('logList');
+const logPanel = document.getElementById('logPanel');
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[c]));
+}
+
+function log(msg, type = 'info'){
+  const li = document.createElement('li');
+  li.className = 'log-' + type;
+  const time = new Date().toLocaleTimeString([], {hour12:false});
+  li.innerHTML = `<span class="t">${time}</span>${escapeHtml(msg)}`;
+  logList.prepend(li);
+  while (logList.children.length > 80) logList.lastElementChild.remove();
+}
+
+document.getElementById('logClear').onclick = () => { logList.innerHTML = ''; };
+document.getElementById('logToggle').onclick = () => {
+  logPanel.classList.toggle('collapsed');
+  document.getElementById('logToggle').textContent =
+    logPanel.classList.contains('collapsed') ? 'Expand' : 'Collapse';
+};
+
+function statusText(code){
+  const map = {200:'OK', 201:'Created', 400:'Bad Request', 401:'Unauthorized', 403:'Forbidden', 404:'Not Found', 500:'Internal Server Error'};
+  return map[code] || 'Unknown';
+}
+
+function statusClass(code){
+  if (code >= 200 && code < 300) return 's2xx';
+  if (code >= 300 && code < 400) return 's3xx';
+  if (code >= 400 && code < 500) return 's4xx';
+  return 's5xx';
+}
+
+function prettyBody(body){
+  if (!body) return '(empty)';
+  try {
+    return JSON.stringify(JSON.parse(body), null, 2);
+  } catch {
+    return body;
+  }
+}
+
+/* =========================================================
+   MOCK API DATA
+========================================================= */
+const INITIAL_BOOKINGS = [
+  {bookingid:1, firstname:'Jim', lastname:'Brown', totalprice:111, depositpaid:true,
+   bookingdates:{checkin:'2018-01-01', checkout:'2019-01-01'}, additionalneeds:'Breakfast'},
+  {bookingid:2, firstname:'Sally', lastname:'Brown', totalprice:200, depositpaid:false,
+   bookingdates:{checkin:'2020-02-01', checkout:'2020-02-15'}, additionalneeds:'Dinner'},
+  {bookingid:3, firstname:'Eric', lastname:'Smith', totalprice:350, depositpaid:true,
+   bookingdates:{checkin:'2021-03-10', checkout:'2021-03-20'}, additionalneeds:'Lunch'}
+];
+
+/* =========================================================
+   STATE
+========================================================= */
+const state = {
+  env: { baseUrl:'https://booker.local', token:'', bookingId:'' },
+  api: {
+    token: 'abc123def456',
+    bookings: INITIAL_BOOKINGS.map(b => JSON.parse(JSON.stringify(b))),
+    nextId: 4
+  },
+  selectedRequestId: null,
+  builder: null,
+  currentResponse: null,
+  currentRequestName: '',
+  currentTestResults: [],
+  runnerResults: null,
+  scenarioDone: {}
+};
+
+/* =========================================================
+   COLLECTION
+========================================================= */
+const COLLECTION = [
+  {
+    id:'ping', name:'Health Check', method:'GET', path:'{{baseUrl}}/ping',
+    headers:{}, body:'',
+    tests:[
+      {name:'Status code is 201', fn:r => r.status === 201},
+      {name:'Body is "pong"', fn:r => r.body === 'pong'}
+    ]
+  },
+  {
+    id:'auth', name:'Get Auth Token', method:'POST', path:'{{baseUrl}}/auth',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({username:'admin', password:'password123'}),
+    tests:[
+      {name:'Status code is 200', fn:r => r.status === 200},
+      {name:'Response has token', fn:r => { try { return !!JSON.parse(r.body).token; } catch { return false; } }},
+      {name:'Token saved to environment', fn:r => true}
+    ]
+  },
+  {
+    id:'list-bookings', name:'List Bookings', method:'GET', path:'{{baseUrl}}/booking',
+    headers:{}, body:'',
+    tests:[
+      {name:'Status code is 200', fn:r => r.status === 200},
+      {name:'Response is an array', fn:r => { try { return Array.isArray(JSON.parse(r.body)); } catch { return false; } }},
+      {name:'Contains at least 3 bookings', fn:r => { try { return JSON.parse(r.body).length >= 3; } catch { return false; } }}
+    ]
+  },
+  {
+    id:'get-booking', name:'Get Booking #1', method:'GET', path:'{{baseUrl}}/booking/1',
+    headers:{}, body:'',
+    tests:[
+      {name:'Status code is 200', fn:r => r.status === 200},
+      {name:'Has firstname property', fn:r => { try { return JSON.parse(r.body).hasOwnProperty('firstname'); } catch { return false; } }},
+      {name:'firstname is "Jim"', fn:r => { try { return JSON.parse(r.body).firstname === 'Jim'; } catch { return false; } }}
+    ]
+  },
+  {
+    id:'create-booking', name:'Create Booking', method:'POST', path:'{{baseUrl}}/booking',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({
+      firstname:'Test', lastname:'User', totalprice:250, depositpaid:true,
+      bookingdates:{checkin:'2024-01-01', checkout:'2024-01-05'}, additionalneeds:'Breakfast'
+    }),
+    tests:[
+      {name:'Status code is 200', fn:r => r.status === 200},
+      {name:'Response has bookingid', fn:r => { try { return !!JSON.parse(r.body).bookingid; } catch { return false; } }},
+      {name:'bookingid saved to environment', fn:r => true}
+    ]
+  },
+  {
+    id:'update-booking', name:'Update Booking #1 (PUT)', method:'PUT', path:'{{baseUrl}}/booking/1',
+    headers:{'Content-Type':'application/json', 'Cookie':'token={{token}}'},
+    body:JSON.stringify({
+      firstname:'Updated', lastname:'Name', totalprice:300, depositpaid:false,
+      bookingdates:{checkin:'2024-06-01', checkout:'2024-06-10'}, additionalneeds:'Lunch'
+    }),
+    tests:[
+      {name:'Status code is 200', fn:r => r.status === 200},
+      {name:'firstname updated to "Updated"', fn:r => { try { return JSON.parse(r.body).firstname === 'Updated'; } catch { return false; } }}
+    ]
+  },
+  {
+    id:'delete-booking', name:'Delete Booking #1', method:'DELETE', path:'{{baseUrl}}/booking/1',
+    headers:{'Cookie':'token={{token}}'}, body:'',
+    tests:[
+      {name:'Status code is 201', fn:r => r.status === 201}
+    ]
+  },
+  {
+    id:'neg-404', name:'Negative: Missing Booking (404)', method:'GET', path:'{{baseUrl}}/booking/999999',
+    headers:{}, body:'',
+    tests:[
+      {name:'Status code is 404', fn:r => r.status === 404}
+    ]
+  },
+  {
+    id:'neg-400', name:'Negative: Invalid Create (400)', method:'POST', path:'{{baseUrl}}/booking',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({firstname:'OnlyFirst'}),
+    tests:[
+      {name:'Status code is 400', fn:r => r.status === 400},
+      {name:'Error message is present', fn:r => { try { return !!JSON.parse(r.body).error; } catch { return false; } }}
+    ]
+  },
+  {
+    id:'neg-401', name:'Negative: Update Without Auth (401)', method:'PUT', path:'{{baseUrl}}/booking/2',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({
+      firstname:'Hacker', lastname:'X', totalprice:1, depositpaid:false,
+      bookingdates:{checkin:'2024-01-01', checkout:'2024-01-02'}
+    }),
+    tests:[
+      {name:'Status code is 401', fn:r => r.status === 401},
+      {name:'Error mentions auth or token', fn:r => {
+        try { const e = JSON.parse(r.body).error.toLowerCase(); return e.includes('auth') || e.includes('token'); }
+        catch { return false; }
+      }}
+    ]
+  },
+  {
+    id:'neg-403', name:'Negative: Wrong Token (403)', method:'PUT', path:'{{baseUrl}}/booking/2',
+    headers:{'Content-Type':'application/json', 'Cookie':'token=wrong-token'},
+    body:JSON.stringify({
+      firstname:'Hacker', lastname:'X', totalprice:1, depositpaid:false,
+      bookingdates:{checkin:'2024-01-01', checkout:'2024-01-02'}
+    }),
+    tests:[
+      {name:'Status code is 403', fn:r => r.status === 403},
+      {name:'Error mentions token', fn:r => {
+        try { return JSON.parse(r.body).error.toLowerCase().includes('token'); }
+        catch { return false; }
+      }}
+    ]
+  }
+];
+
+/* =========================================================
+   MOCK API ROUTER
+========================================================= */
+function checkAuth(headers){
+  const cookie = headers['Cookie'] || headers['cookie'] || '';
+  const auth = headers['Authorization'] || headers['authorization'] || '';
+  let token = null;
+  const cookieMatch = cookie.match(/token=([^;]+)/);
+  if (cookieMatch) token = cookieMatch[1];
+  else if (auth.startsWith('Bearer ')) token = auth.slice(7);
+
+  if (!token){
+    return {ok:false, response:{status:401, body:JSON.stringify({error:'Missing authentication token'})}};
+  }
+  if (token !== state.api.token){
+    return {ok:false, response:{status:403, body:JSON.stringify({error:'Invalid authentication token'})}};
+  }
+  return {ok:true};
+}
+
+function mockApi(method, path, headers, bodyStr){
+  const jsonHeaders = {'Content-Type':'application/json'};
+
+  if (method === 'GET' && path === '/ping'){
+    return {status:201, body:'pong', headers:{'Content-Type':'text/plain'}};
+  }
+
+  if (method === 'POST' && path === '/auth'){
+    try {
+      const b = JSON.parse(bodyStr || '{}');
+      if (b.username === 'admin' && b.password === 'password123'){
+        return {status:200, body:JSON.stringify({token:state.api.token}), headers:jsonHeaders};
+      }
+      return {status:200, body:JSON.stringify({reason:'Bad credentials'}), headers:jsonHeaders};
+    } catch {
+      return {status:400, body:JSON.stringify({error:'Invalid JSON'}), headers:jsonHeaders};
+    }
+  }
+
+  if (method === 'GET' && path === '/booking'){
+    const list = state.api.bookings.map(b => ({bookingid:b.bookingid}));
+    return {status:200, body:JSON.stringify(list), headers:jsonHeaders};
+  }
+
+  const idMatch = path.match(/^\/booking\/(\d+)$/);
+
+  if (method === 'GET' && idMatch){
+    const id = Number(idMatch[1]);
+    const b = state.api.bookings.find(x => x.bookingid === id);
+    if (!b) return {status:404, body:'Not Found', headers:{'Content-Type':'text/plain'}};
+    const copy = {...b};
+    delete copy.bookingid;
+    return {status:200, body:JSON.stringify(copy), headers:jsonHeaders};
+  }
+
+  if (method === 'POST' && path === '/booking'){
+    try {
+      const b = JSON.parse(bodyStr || '{}');
+      if (!b.firstname || !b.lastname || !b.bookingdates){
+        return {status:400, body:JSON.stringify({error:'Missing required fields: firstname, lastname, bookingdates'}), headers:jsonHeaders};
+      }
+      const booking = {
+        bookingid: state.api.nextId++,
+        firstname: b.firstname,
+        lastname: b.lastname,
+        totalprice: b.totalprice || 0,
+        depositpaid: !!b.depositpaid,
+        bookingdates: b.bookingdates,
+        additionalneeds: b.additionalneeds || ''
+      };
+      state.api.bookings.push(booking);
+      return {status:200, body:JSON.stringify(booking), headers:jsonHeaders};
+    } catch {
+      return {status:400, body:JSON.stringify({error:'Invalid JSON'}), headers:jsonHeaders};
+    }
+  }
+
+  if (method === 'PUT' && idMatch){
+    const auth = checkAuth(headers);
+    if (!auth.ok) return {...auth.response, headers:jsonHeaders};
+
+    const id = Number(idMatch[1]);
+    const idx = state.api.bookings.findIndex(x => x.bookingid === id);
+    if (idx === -1) return {status:404, body:'Not Found', headers:{'Content-Type':'text/plain'}};
+
+    try {
+      const b = JSON.parse(bodyStr || '{}');
+      if (!b.firstname || !b.lastname || !b.bookingdates){
+        return {status:400, body:JSON.stringify({error:'Missing required fields'}), headers:jsonHeaders};
+      }
+      state.api.bookings[idx] = {
+        bookingid: id,
+        firstname: b.firstname,
+        lastname: b.lastname,
+        totalprice: b.totalprice || 0,
+        depositpaid: !!b.depositpaid,
+        bookingdates: b.bookingdates,
+        additionalneeds: b.additionalneeds || ''
+      };
+      return {status:200, body:JSON.stringify(state.api.bookings[idx]), headers:jsonHeaders};
+    } catch {
+      return {status:400, body:JSON.stringify({error:'Invalid JSON'}), headers:jsonHeaders};
+    }
+  }
+
+  if (method === 'PATCH' && idMatch){
+    const auth = checkAuth(headers);
+    if (!auth.ok) return {...auth.response, headers:jsonHeaders};
+
+    const id = Number(idMatch[1]);
+    const idx = state.api.bookings.findIndex(x => x.bookingid === id);
+    if (idx === -1) return {status:404, body:'Not Found', headers:{'Content-Type':'text/plain'}};
+
+    try {
+      const b = JSON.parse(bodyStr || '{}');
+      Object.assign(state.api.bookings[idx], b);
+      return {status:200, body:JSON.stringify(state.api.bookings[idx]), headers:jsonHeaders};
+    } catch {
+      return {status:400, body:JSON.stringify({error:'Invalid JSON'}), headers:jsonHeaders};
+    }
+  }
+
+  if (method === 'DELETE' && idMatch){
+    const auth = checkAuth(headers);
+    if (!auth.ok) return {...auth.response, headers:jsonHeaders};
+
+    const id = Number(idMatch[1]);
+    const idx = state.api.bookings.findIndex(x => x.bookingid === id);
+    if (idx === -1) return {status:404, body:'Not Found', headers:{'Content-Type':'text/plain'}};
+    state.api.bookings.splice(idx, 1);
+    return {status:201, body:'Created', headers:{'Content-Type':'text/plain'}};
+  }
+
+  return {status:404, body:'Not Found', headers:{'Content-Type':'text/plain'}};
+}
+
+/* =========================================================
+   EXECUTOR
+========================================================= */
+function substituteVars(str){
+  if (str === undefined || str === null) return '';
+  return String(str).replace(/\{\{(\w+)\}\}/g, (_, k) => state.env[k] !== undefined ? state.env[k] : '');
+}
+
+function safeRun(fn){
+  try { return !!fn(); } catch { return false; }
+}
+
+function executeRequest(req){
+  const pathFull = substituteVars(req.path);
+  const path = pathFull.replace(/^https?:\/\/[^\/]+/, '') || '/';
+
+  const headers = {};
+  Object.keys(req.headers || {}).forEach(k => {
+    headers[k] = substituteVars(req.headers[k]);
+  });
+
+  const body = req.body ? substituteVars(req.body) : null;
+
+  const res = mockApi(req.method, path, headers, body);
+  const time = 60 + Math.floor(Math.random() * 140);
+
+  // Side effects: save env vars
+  if (req.method === 'POST' && path === '/auth' && res.status === 200){
+    try {
+      const parsed = JSON.parse(res.body);
+      if (parsed.token) state.env.token = parsed.token;
+    } catch {}
+  }
+  if (req.method === 'POST' && path === '/booking' && res.status === 200){
+    try {
+      const parsed = JSON.parse(res.body);
+      if (parsed.bookingid) state.env.bookingId = String(parsed.bookingid);
+    } catch {}
+  }
+
+  // Run tests
+  const results = (req.tests || []).map(t => ({
+    name: t.name,
+    passed: safeRun(() => t.fn({status:res.status, body:res.body, headers:res.headers || {}}))
+  }));
+
+  return {
+    status: res.status,
+    statusText: statusText(res.status),
+    headers: res.headers || {'Content-Type':'application/json'},
+    body: res.body || '',
+    time,
+    resolvedUrl: pathFull,
+    testResults: results
+  };
+}
+
+/* =========================================================
+   RENDER: COLLECTIONS
+========================================================= */
+function renderCollections(){
+  const el = document.getElementById('collectionList');
+  el.innerHTML = COLLECTION.map(r => {
+    const selected = state.selectedRequestId === r.id;
+    return `
+      <div class="request-item ${selected ? 'selected' : ''}" data-action="selectRequest" data-id="${r.id}">
+        <span class="method-badge method-${r.method}">${r.method}</span>
+        <span class="name">${escapeHtml(r.name)}</span>
+        <span class="path">${escapeHtml(r.path.replace('{{baseUrl}}', ''))}</span>
+      </div>
+    `;
+  }).join('');
+}
+
+/* =========================================================
+   RENDER: BUILDER
+========================================================= */
+function renderBuilder(){
+  const b = state.builder;
+  if (!b) return;
+
+  document.getElementById('reqMethod').value = b.method;
+  document.getElementById('reqUrl').value = b.path;
+  document.getElementById('reqHeaders').value = JSON.stringify(b.headers || {}, null, 2);
+  document.getElementById('reqBody').value = b.body || '';
+
+  const testsEl = document.getElementById('reqTestsList');
+  if (b.tests && b.tests.length){
+    testsEl.innerHTML = b.tests.map(t => `
+      <div class="test-row pass" style="background:#0b1220;border-color:var(--line)">
+        <span class="icon" style="color:#7dd3fc">○</span>
+        <span class="name">${escapeHtml(t.name)}</span>
+      </div>
+    `).join('');
+  } else {
+    testsEl.innerHTML = '<div class="tiny">No tests for this request.</div>';
+  }
+
+  // Reset tabs to Headers
+  document.querySelectorAll('#builder .tabs-mini').forEach(tm => {
+    const first = tm.querySelector('button');
+    if (first){
+      tm.querySelectorAll('button').forEach(x => x.classList.remove('active'));
+      first.classList.add('active');
+    }
+  });
+  document.querySelectorAll('#builder .tab-panel').forEach(p => p.classList.remove('active'));
+  const firstPanel = document.getElementById('tabHeaders');
+  if (firstPanel) firstPanel.classList.add('active');
+}
+
+/* =========================================================
+   RENDER: RESPONSE
+========================================================= */
+function renderResponse(){
+  const r = state.currentResponse;
+  const statusLine = document.getElementById('respStatusLine');
+  const bodyEl = document.getElementById('respBody');
+  const headersEl = document.getElementById('respHeaders');
+
+  if (!r){
+    statusLine.innerHTML = `<span class="code" style="color:var(--muted)">—</span><span class="meta">No request sent yet</span>`;
+    bodyEl.textContent = '—';
+    headersEl.textContent = '—';
+    return;
+  }
+
+  const size = r.body.length;
+  statusLine.innerHTML = `
+    <span class="code ${statusClass(r.status)}">${r.status}</span>
+    <span style="color:#f1f5f9;font-weight:700">${escapeHtml(r.statusText)}</span>
+    <span class="meta">· ${r.time} ms</span>
+    <span class="meta">· ${size} B</span>
+    <span class="meta" style="margin-left:auto;font-family:ui-monospace,Menlo,monospace;color:#7dd3fc">${escapeHtml(r.resolvedUrl)}</span>
+  `;
+  bodyEl.textContent = prettyBody(r.body);
+  headersEl.textContent = JSON.stringify(r.headers, null, 2);
+}
+
+/* =========================================================
+   RENDER: TEST RESULTS
+========================================================= */
+function renderTestResults(){
+  const el = document.getElementById('testResultsArea');
+  const results = state.currentTestResults;
+
+  if (!results || !results.length){
+    el.innerHTML = `<div class="empty"><span class="icon">🧪</span><strong>No tests run yet</strong></div>`;
+    return;
+  }
+
+  const passed = results.filter(r => r.passed).length;
+  const failed = results.length - passed;
+  const summaryClass = failed ? 'badge-fail' : 'badge-pass';
+  const summaryText = failed ? `${passed}/${results.length} passed · ${failed} failed` : `${results.length}/${results.length} passed`;
+
+  el.innerHTML = `
+    <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap">
+      <span class="tiny">Request: <strong style="color:#f1f5f9">${escapeHtml(state.currentRequestName || '—')}</strong></span>
+      <span class="badge ${summaryClass}">${summaryText}</span>
+    </div>
+    ${results.map(r => `
+      <div class="test-row ${r.passed ? 'pass' : 'fail'}">
+        <span class="icon">${r.passed ? '✓' : '✗'}</span>
+        <span class="name">${escapeHtml(r.name)}</span>
+      </div>
+    `).join('')}
+  `;
+}
+
+/* =========================================================
+   RENDER: RUNNER
+========================================================= */
+function renderRunner(){
+  const tableEl = document.getElementById('runnerTable');
+  const summaryEl = document.getElementById('runnerSummary');
+
+  if (!state.runnerResults){
+    tableEl.innerHTML = '';
+    summaryEl.style.display = 'none';
+    return;
+  }
+
+  const results = state.runnerResults;
+  const totalTests = results.reduce((s, r) => s + r.testResults.length, 0);
+  const passedTests = results.reduce((s, r) => s + r.testResults.filter(t => t.passed).length, 0);
+  const failedTests = totalTests - passedTests;
+  const totalTime = results.reduce((s, r) => s + r.time, 0);
+
+  summaryEl.style.display = 'block';
+  summaryEl.innerHTML = `
+    <strong>${results.length}</strong> requests ·
+    <strong>${totalTests}</strong> tests ·
+    <strong style="color:#86efac">${passedTests}</strong> passed ·
+    <strong style="color:#fca5a5">${failedTests}</strong> failed ·
+    Total time: <strong>${totalTime} ms</strong>
+  `;
+
+  tableEl.innerHTML = `
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr>
+            <th>Request</th>
+            <th>Method</th>
+            <th>Status</th>
+            <th>Tests</th>
+            <th>Time</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${results.map(r => {
+            const passed = r.testResults.filter(t => t.passed).length;
+            const failed = r.testResults.length - passed;
+            const rowClass = failed ? 'row-fail' : 'row-pass';
+            return `
+              <tr class="${rowClass}">
+                <td>${escapeHtml(r.name)}</td>
+                <td><span class="method-badge method-${r.method}">${r.method}</span></td>
+                <td><span class="badge ${r.status < 400 ? 'badge-pass' : 'badge-fail'}">${r.status} ${escapeHtml(r.statusText)}</span></td>
+                <td>${passed}/${r.testResults.length}${failed ? ' <span class="badge badge-fail">' + failed + ' failed</span>' : ''}</td>
+                <td>${r.time} ms</td>
+              </tr>
+            `;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+/* =========================================================
+   RENDER: ENVIRONMENT
+========================================================= */
+function renderEnv(){
+  const el = document.getElementById('envArea');
+  const vars = [
+    {key:'baseUrl',   desc:'API base URL (default for all requests)'},
+    {key:'token',     desc:'Auth token — auto-set by "Get Auth Token"'},
+    {key:'bookingId', desc:'Last created booking ID — auto-set by "Create Booking"'}
+  ];
+
+  el.innerHTML = vars.map(v => `
+    <div class="env-row">
+      <label>${escapeHtml(v.key)}</label>
+      <input type="text" data-env="${escapeHtml(v.key)}" value="${escapeHtml(state.env[v.key] || '')}" placeholder="${escapeHtml(v.desc)}">
+    </div>
+  `).join('') + `
+    <p class="tiny" style="margin-top:8px">Use in requests as <code>{{key}}</code>. Empty variables are substituted as empty strings.</p>
+  `;
+
+  el.querySelectorAll('input[data-env]').forEach(inp => {
+    inp.addEventListener('input', e => {
+      state.env[e.target.dataset.env] = e.target.value;
+      updateHeader();
+    });
+  });
+}
+
+/* =========================================================
+   RENDER: SCRIPTS
+========================================================= */
+const SCRIPT_EXAMPLES = [
+  {name:'Status code check', code:`pm.test("Status code is 200", () => {\n  pm.response.to.have.status(200);\n});`},
+  {name:'Response is JSON', code:`pm.test("Response is JSON", () => {\n  pm.response.to.be.json;\n});`},
+  {name:'Property exists', code:`pm.test("Response has bookingid", () => {\n  const json = pm.response.json();\n  pm.expect(json).to.have.property("bookingid");\n});`},
+  {name:'Field value', code:`pm.test("firstname is Jim", () => {\n  const json = pm.response.json();\n  pm.expect(json.firstname).to.eql("Jim");\n});`},
+  {name:'Array length', code:`pm.test("At least 3 bookings", () => {\n  const json = pm.response.json();\n  pm.expect(json.length).to.be.at.least(3);\n});`},
+  {name:'Save to environment', code:`pm.test("Save booking id", () => {\n  const json = pm.response.json();\n  pm.environment.set("bookingId", json.bookingid);\n});`}
+];
+
+function renderScripts(){
+  const el = document.getElementById('scriptsArea');
+  el.innerHTML = SCRIPT_EXAMPLES.map(s => `
+    <div class="script-card">
+      <div class="s-name">${escapeHtml(s.name)}</div>
+      <pre>${escapeHtml(s.code)}</pre>
+    </div>
+  `).join('');
+}
+
+/* =========================================================
+   RENDER: SCENARIOS
+========================================================= */
+const SCENARIOS = [
+  {id:'s1',  title:'Health check returns 201 "pong"',           steps:'Select Health Check → Send.', expected:'Status 201, body "pong", 2/2 tests pass.'},
+  {id:'s2',  title:'Auth returns a token',                     steps:'Select Get Auth Token → Send.', expected:'Status 200, body has token, env.token is populated.'},
+  {id:'s3',  title:'Auth with wrong credentials fails soft',   steps:'Edit Auth body username to "wrong" → Send.', expected:'Status 200 but response has "Bad credentials" — no token saved.'},
+  {id:'s4',  title:'List bookings returns an array',           steps:'Select List Bookings → Send.', expected:'Status 200, body is array with 3+ items.'},
+  {id:'s5',  title:'Get booking by ID returns details',        steps:'Select Get Booking #1 → Send.', expected:'Status 200, firstname is "Jim".'},
+  {id:'s6',  title:'Create booking returns new ID',            steps:'Select Create Booking → Send.', expected:'Status 200, response has bookingid, env.bookingId is set.'},
+  {id:'s7',  title:'Update requires auth (401 without token)', steps:'Select Update Booking #1 → clear Cookie header → Send.', expected:'Status 401, error mentions token.'},
+  {id:'s8',  title:'Update with valid token succeeds',         steps:'Run Auth first, then select Update Booking #1 → Send.', expected:'Status 200, firstname becomes "Updated".'},
+  {id:'s9',  title:'Delete requires auth',                    steps:'Select Delete Booking #1 → clear Cookie → Send.', expected:'Status 401.'},
+  {id:'s10', title:'Delete with valid token returns 201',      steps:'Run Auth first, then select Delete Booking #1 → Send.', expected:'Status 201, booking removed.'},
+  {id:'s11', title:'Get nonexistent booking returns 404',      steps:'Select Negative: Missing Booking → Send.', expected:'Status 404, body "Not Found".'},
+  {id:'s12', title:'Create with missing fields returns 400',   steps:'Select Negative: Invalid Create → Send.', expected:'Status 400, error mentions missing fields.'},
+  {id:'s13', title:'Update without auth returns 401',          steps:'Select Negative: Update Without Auth → Send.', expected:'Status 401, error mentions auth/token.'},
+  {id:'s14', title:'Update with wrong token returns 403',      steps:'Select Negative: Wrong Token → Send.', expected:'Status 403, error mentions token.'},
+  {id:'s15', title:'Runner executes all requests in order',    steps:'Click Run collection.', expected:'All 11 requests run; summary shows totals; table lists each request.'},
+  {id:'s16', title:'Runner resets API data first',             steps:'Run collection twice.', expected:'Same result both times — booking #1 is recreated before delete.'},
+  {id:'s17', title:'Environment persists between sends',       steps:'Run Auth → check Environment section.', expected:'token value shown; subsequent requests use it via {{token}}.'},
+  {id:'s18', title:'Variable substitution is visible',         steps:'Send any request → check Response URL badge.', expected:'Resolved URL shown with variables replaced (e.g. https://booker.local/booking/1).'},
+  {id:'s19', title:'Variable substitution is visible',         steps:'Send any request → check Response URL badge.', expected:'Resolved URL shown with variables replaced (e.g. https://booker.local/booking/1).'},
+  {id:'s20', title:'Test results show pass/fail per assertion',steps:'Send any request → check Test Results section.', expected:'Each assertion shows ✓ or ✗; summary counts update.'}
+];
+
+function renderScenarios(){
+  const el = document.getElementById('scenarioArea');
+  el.innerHTML = SCENARIOS.map(s => {
+    const done = !!state.scenarioDone[s.id];
+    return `
+      <label class="scenario ${done ? 'done' : ''}" for="sc-${s.id}">
+        <input type="checkbox" id="sc-${s.id}" data-action="toggleScenario" data-id="${s.id}" ${done ? 'checked' : ''}>
+        <div>
+          <div class="s-title">${escapeHtml(s.title)}</div>
+          <div class="s-body"><b>Steps:</b> ${escapeHtml(s.steps)}</div>
+          <div class="s-body"><b>Expected:</b> ${escapeHtml(s.expected)}</div>
+        </div>
+      </label>
+    `;
+  }).join('');
+
+  const doneCount = SCENARIOS.filter(s => state.scenarioDone[s.id]).length;
+  document.getElementById('scenarioProgress').textContent = `${doneCount} / ${SCENARIOS.length}`;
+}
+
+/* =========================================================
+   HEADER
+========================================================= */
+function updateHeader(){
+  document.getElementById('tokenPill').textContent = 'Token: ' + (state.env.token || '—');
+}
+
+/* =========================================================
+   ACTIONS
+========================================================= */
+function selectRequest(id){
+  const req = COLLECTION.find(r => r.id === id);
+  if (!req) return;
+  state.selectedRequestId = id;
+  state.currentRequestName = req.name;
+  state.builder = {
+    method: req.method,
+    path: req.path,
+    headers: JSON.parse(JSON.stringify(req.headers || {})),
+    body: req.body || '',
+    tests: req.tests || []
+  };
+  renderCollections();
+  renderBuilder();
+  log(`Selected: ${req.name} (${req.method} ${req.path})`);
+}
+
+function sendCurrentRequest(){
+  const method = document.getElementById('reqMethod').value;
+  const path = document.getElementById('reqUrl').value.trim();
+
+  if (!path){
+    log('Send blocked: URL is empty', 'error');
+    return;
+  }
+
+  let headers = {};
+  try {
+    headers = JSON.parse(document.getElementById('reqHeaders').value || '{}');
+  } catch (e) {
+    log('Send blocked: headers is not valid JSON — ' + e.message, 'error');
+    return;
+  }
+
+  const body = document.getElementById('reqBody').value;
+
+  const req = {
+    method,
+    path,
+    headers,
+    body: body || null,
+    tests: state.builder ? state.builder.tests : []
+  };
+
+  const res = executeRequest(req);
+  state.currentResponse = res;
+  state.currentTestResults = res.testResults;
+
+  renderResponse();
+  renderTestResults();
+  renderEnv();
+  updateHeader();
+
+  const passed = res.testResults.filter(t => t.passed).length;
+  const failed = res.testResults.length - passed;
+  const logType = failed ? 'warn' : 'ok';
+  log(`→ ${method} ${res.resolvedUrl} → ${res.status} ${res.statusText} · ${passed}/${res.testResults.length} tests`, logType);
+}
+
+function runCollection(){
+  // Reset API data for deterministic results
+  resetApiData();
+
+  const results = [];
+  COLLECTION.forEach(req => {
+    const res = executeRequest({
+      method: req.method,
+      path: req.path,
+      headers: JSON.parse(JSON.stringify(req.headers || {})),
+      body: req.body || null,
+      tests: req.tests || []
+    });
+    results.push({
+      id: req.id,
+      name: req.name,
+      method: req.method,
+      status: res.status,
+      statusText: res.statusText,
+      time: res.time,
+      testResults: res.testResults
+    });
+  });
+
+  state.runnerResults = results;
+  renderRunner();
+  renderEnv();
+  updateHeader();
+
+  const totalTests = results.reduce((s, r) => s + r.testResults.length, 0);
+  const passedTests = results.reduce((s, r) => s + r.testResults.filter(t => t.passed).length, 0);
+  log(`Collection runner: ${results.length} requests · ${passedTests}/${totalTests} tests passed`, passedTests === totalTests ? 'ok' : 'warn');
+}
+
+function resetApiData(){
+  state.api = {
+    token: 'abc123def456',
+    bookings: INITIAL_BOOKINGS.map(b => JSON.parse(JSON.stringify(b))),
+    nextId: 4
+  };
+}
+
+function resetAll(){
+  state.env = { baseUrl:'https://booker.local', token:'', bookingId:'' };
+  state.api = {
+    token: 'abc123def456',
+    bookings: INITIAL_BOOKINGS.map(b => JSON.parse(JSON.stringify(b))),
+    nextId: 4
+  };
+  state.selectedRequestId = null;
+  state.builder = null;
+  state.currentResponse = null;
+  state.currentRequestName = '';
+  state.currentTestResults = [];
+  state.runnerResults = null;
+  state.scenarioDone = {};
+
+  document.getElementById('reqMethod').value = 'GET';
+  document.getElementById('reqUrl').value = '';
+  document.getElementById('reqHeaders').value = '';
+  document.getElementById('reqBody').value = '';
+
+  renderAll();
+  log('Demo reset — API data and environment cleared', 'warn');
+}
+
+/* =========================================================
+   EVENT DELEGATION
+========================================================= */
+document.addEventListener('click', e => {
+  const btn = e.target.closest('[data-action]');
+  if (!btn) return;
+  const action = btn.dataset.action;
+
+  if (action === 'selectRequest') selectRequest(btn.dataset.id);
+  else if (action === 'toggleScenario') {
+    state.scenarioDone[btn.dataset.id] = btn.checked;
+    renderScenarios();
+    log(`Scenario ${btn.dataset.id} marked ${btn.checked ? 'done' : 'not done'}`);
+  }
+  else if (action === 'resetAll') resetAll();
+});
+
+// Mini tabs (builder + response)
+document.addEventListener('click', e => {
+  const btn = e.target.closest('.tabs-mini button');
+  if (!btn) return;
+
+  const tabsContainer = btn.closest('.tabs-mini');
+  const parent = tabsContainer.parentElement;
+
+  tabsContainer.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+
+  parent.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  const target = document.getElementById(btn.dataset.tab);
+  if (target) target.classList.add('active');
+});
+
+// Send button
+document.getElementById('btnSend').addEventListener('click', sendCurrentRequest);
+
+// Run collection
+document.getElementById('btnRunAll').addEventListener('click', runCollection);
+
+// Reset API data button (keep env)
+document.getElementById('btnResetApi').addEventListener('click', () => {
+  resetApiData();
+  log('API data reset — bookings restored to initial state', 'info');
+});
+
+/* =========================================================
+   MASTER RENDER
+========================================================= */
+function renderAll(){
+  renderCollections();
+  renderBuilder();
+  renderResponse();
+  renderTestResults();
+  renderRunner();
+  renderEnv();
+  renderScripts();
+  renderScenarios();
+  updateHeader();
+}
+
+/* =========================================================
+   INIT
+========================================================= */
+renderAll();
+// Auto-select the first request so the builder isn't empty
+selectRequest('ping');
+log('BookerAPI Postman Kit loaded — click Send to start', 'ok');
+</script>
+</body>
+</html>

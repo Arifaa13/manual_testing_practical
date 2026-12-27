@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EdgeRail Sandbox — Edge Case &amp; Negative Testing Demo</title>
+<style>
+  :root{
+    --bg:#f2f7f7; --card:#fff; --ink:#0f172a; --muted:#64748b;
+    --brand:#0d9488; --brand-dark:#0f766e; --brand-soft:#ccfbf1;
+    --ok:#059669; --warn:#d97706; --err:#dc2626;
+    --line:#e2e8f0; --radius:14px;
+    --shadow:0 1px 2px rgba(16,24,40,.06), 0 8px 24px rgba(16,24,40,.07);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;padding-bottom:140px;line-height:1.5;color:var(--ink);background:var(--bg);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  header{background:linear-gradient(135deg,#0d9488,#0891b2);color:#fff;padding:28px 20px}
+  header .wrap{max-width:1100px;margin:0 auto}
+  header h1{margin:0 0 6px;font-size:clamp(22px,4vw,30px)}
+  header p{margin:0;opacity:.92;font-size:14px}
+
+  nav{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line)}
+  nav .wrap{max-width:1100px;margin:0 auto;display:flex;gap:6px;overflow-x:auto;padding:8px 12px}
+  nav a{text-decoration:none;color:var(--muted);font-size:13px;font-weight:600;padding:6px 10px;border-radius:8px;white-space:nowrap}
+  nav a:hover{background:var(--brand-soft);color:var(--brand-dark)}
+
+  main{max-width:1100px;margin:0 auto;padding:20px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-bottom:20px;box-shadow:var(--shadow);scroll-margin-top:64px}
+  .card h2{margin:0 0 4px;font-size:18px;display:flex;align-items:center;gap:8px}
+  .card h2 .num{background:var(--brand-soft);color:var(--brand-dark);font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px}
+  .hint{margin:0 0 16px;color:var(--muted);font-size:13px}
+
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:720px){.grid-2{grid-template-columns:1fr}}
+
+  .field{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
+  .field label{font-size:13px;font-weight:600;color:#374151}
+  .field input,.field select,.field textarea{
+    padding:10px 12px;border:1px solid var(--line);border-radius:10px;
+    font-size:14px;font-family:inherit;background:#fff;color:var(--ink);width:100%;
+  }
+  .field textarea{resize:vertical;min-height:80px}
+  .field input:focus,.field select:focus,.field textarea:focus{outline:2px solid #99f6e4;border-color:var(--brand)}
+  .field input.invalid,.field textarea.invalid{border-color:var(--err);background:#fef2f2}
+  .error{color:var(--err);font-size:12px;min-height:16px;margin:0}
+
+  .btn{font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;padding:10px 16px;border-radius:10px;border:1px solid transparent;transition:background .15s,transform .06s,opacity .15s}
+  .btn:active{transform:translateY(1px)}
+  .btn-primary{background:var(--brand);color:#fff}
+  .btn-primary:hover{background:var(--brand-dark)}
+  .btn-secondary{background:#fff;border-color:var(--line);color:#334155}
+  .btn-secondary:hover{background:#f8fafc}
+  .btn-danger{background:#fff;border-color:#fecaca;color:var(--err)}
+  .btn-danger:hover{background:#fef2f2}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .btn-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+  .output{background:#f8fafc;border:1px dashed var(--line);border-radius:10px;padding:10px 12px;font-size:13px;color:#334155;margin-top:10px}
+  .output strong{color:var(--brand-dark)}
+  .output .tag{display:inline-block;padding:1px 6px;border-radius:6px;font-size:11px;font-weight:700;margin-left:4px}
+  .tag.ok{background:#dcfce7;color:#15803d}
+  .tag.warn{background:#fef3c7;color:#b45309}
+  .tag.err{background:#fee2e2;color:#b91c1c}
+
+  .metrics{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .metric{background:#f0fdfa;border:1px solid #99f6e4;border-radius:10px;padding:8px 12px;font-size:12px;color:#0f766e}
+  .metric b{display:block;font-size:16px;color:#0f766e}
+
+  .warnbox{background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:10px 12px;font-size:13px;color:#92400e;margin-top:10px}
+  .warnbox ul{margin:6px 0 0;padding-left:18px}
+
+  .counter{font-size:12px;color:var(--muted);text-align:right;margin:2px 0 0}
+  .counter.over{color:var(--err);font-weight:700}
+
+  .status{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:10px;font-size:13px;font-weight:600;margin-top:10px}
+  .status.idle{background:#f1f5f9;color:#475569}
+  .status.loading{background:#e0f2fe;color:#0369a1}
+  .status.success{background:#dcfce7;color:#15803d}
+  .status.error{background:#fee2e2;color:#b91c1c}
+  .status.timeout{background:#fef3c7;color:#b45309}
+
+  .spin{width:14px;height:14px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;animation:spin .7s linear infinite;display:inline-block}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  .list{list-style:none;margin:12px 0 0;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .list li{padding:10px 12px;font-size:14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px}
+  .list li:last-child{border-bottom:none}
+  .list li .id{color:var(--muted);font-size:12px;font-weight:700}
+
+  .empty{text-align:center;padding:28px 16px;color:var(--muted);font-size:14px;border:1px dashed var(--line);border-radius:10px;margin-top:12px}
+  .empty .icon{font-size:28px;display:block;margin-bottom:8px;opacity:.5}
+
+  .pager{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:12px}
+  .pager button{font-family:inherit;font-size:13px;font-weight:600;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:#fff;color:#334155;cursor:pointer}
+  .pager button:hover:not(:disabled){background:var(--brand-soft);border-color:var(--brand);color:var(--brand-dark)}
+  .pager button:disabled{opacity:.45;cursor:not-allowed}
+  .pager button.active{background:var(--brand);color:#fff;border-color:var(--brand)}
+  .pager .info{margin-left:auto;font-size:12px;color:var(--muted)}
+
+  .edge-img{width:100%;max-width:220px;border-radius:10px;border:1px solid var(--line);display:block}
+  .img-fallback{display:none;padding:16px;border:2px dashed #fca5a5;border-radius:10px;background:#fef2f2;color:#b91c1c;font-size:13px;text-align:center;max-width:220px}
+
+  .tiny{font-size:12px;color:var(--muted)}
+
+  #logPanel{position:fixed;right:16px;bottom:16px;width:min(360px,calc(100vw - 32px));max-height:55vh;background:#0f172a;color:#e2e8f0;border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.3);display:flex;flex-direction:column;z-index:70;font-size:12px;overflow:hidden}
+  #logPanel .log-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:#1e293b;font-weight:700;font-size:12px}
+  #logPanel .log-head button{background:none;border:none;color:#94a3b8;cursor:pointer;font-size:12px;font-family:inherit}
+  #logPanel .log-head button:hover{color:#fff}
+  #logList{list-style:none;margin:0;padding:8px;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+  #logList li{padding:4px 6px;border-radius:6px;background:#1e293b;line-height:1.4;word-break:break-word;color:#cbd5e1}
+  #logList li .t{color:#64748b;margin-right:6px}
+  #logList li.log-ok{color:#86efac}
+  #logList li.log-error{color:#fca5a5}
+  #logList li.log-warn{color:#fcd34d}
+  #logPanel.collapsed #logList{display:none}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <h1>EdgeRail Sandbox</h1>
+    <p>Edge case &amp; negative testing demo — boundary values, invalid input, failures and empty states.</p>
+  </div>
+</header>
+
+<nav>
+  <div class="wrap">
+    <a href="#boundary">Boundary</a>
+    <a href="#empty">Empty / Whitespace</a>
+    <a href="#special">Special Chars</a>
+    <a href="#unicode">Unicode</a>
+    <a href="#longtext">Long Text</a>
+    <a href="#numbers">Numbers</a>
+    <a href="#dates">Dates</a>
+    <a href="#upload">Upload</a>
+    <a href="#rapid">Rapid Click</a>
+    <a href="#network">Network</a>
+    <a href="#emptyState">Empty State</a>
+    <a href="#broken">Broken Resource</a>
+    <a href="#pagination">Pagination</a>
+  </div>
+</nav>
+
+<main>
+
+  <!-- 01 BOUNDARY -->
+  <section class="card" id="boundary">
+    <h2><span class="num">01</span> Boundary Values</h2>
+    <p class="hint">Username must be 3–12 characters. Try 0, 2, 3, 12, 13 characters.</p>
+    <div class="field">
+      <label for="bUser">Username (3–12 chars)</label>
+      <input id="bUser" type="text" placeholder="e.g. tester01" autocomplete="off">
+      <p class="error" id="bUserErr"></p>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="bCheck">Validate</button>
+    </div>
+    <div class="output" id="bOut">Length: <strong>0</strong> — waiting for input…</div>
+  </section>
+
+  <!-- 02 EMPTY / WHITESPACE -->
+  <section class="card" id="empty">
+    <h2><span class="num">02</span> Empty &amp; Whitespace Input</h2>
+    <p class="hint">Try empty, only spaces, tabs, newlines, and mixed whitespace. The app should trim before validating.</p>
+    <div class="grid-2">
+      <div class="field">
+        <label for="eText">Text (required, trimmed)</label>
+        <input id="eText" type="text" placeholder="Type something…" autocomplete="off">
+        <p class="error" id="eTextErr"></p>
+      </div>
+      <div class="field">
+        <label for="eEmail">Email (required)</label>
+        <input id="eEmail" type="text" placeholder="user@example.com" autocomplete="off">
+        <p class="error" id="eEmailErr"></p>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="eSubmit">Submit</button>
+      <button class="btn btn-secondary" id="eFillSpaces">Fill with whitespace</button>
+    </div>
+    <div class="output" id="eOut">Trimmed text: <strong>—</strong> · Trimmed email: <strong>—</strong></div>
+  </section>
+
+  <!-- 03 SPECIAL CHARACTERS -->
+  <section class="card" id="special">
+    <h2><span class="num">03</span> Special Characters &amp; Injection Strings</h2>
+    <p class="hint">Enter characters like <code>&lt;script&gt;</code>, quotes, slashes, or SQL snippets. Output is safely escaped.</p>
+    <div class="field">
+      <label for="sInput">Raw input</label>
+      <input id="sInput" type="text" placeholder="Type special characters…" autocomplete="off">
+      <p class="error" id="sInputErr"></p>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-secondary" id="sLoadSample">Load sample string</button>
+    </div>
+    <div class="output">
+      Escaped output: <strong id="sEscaped">—</strong>
+    </div>
+    <div class="warnbox" id="sWarn" style="display:none">
+      <strong>⚠ Suspicious patterns detected</strong>
+      <ul id="sWarnList"></ul>
+    </div>
+  </section>
+
+  <!-- 04 UNICODE -->
+  <section class="card" id="unicode">
+    <h2><span class="num">04</span> Unicode &amp; Emoji Handling</h2>
+    <p class="hint">Check how the string is counted: UTF-16 units, code points, and graphemes can differ.</p>
+    <div class="field">
+      <label for="uInput">Text</label>
+      <textarea id="uInput" placeholder="Type or paste text with emoji…">Hello 👋🏽 world — café — 日本語 — 👨‍👩‍👧‍👦</textarea>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-secondary" id="uSample">Load emoji sample</button>
+    </div>
+    <div class="metrics">
+      <div class="metric">JS length (UTF-16)<b id="uJs">0</b></div>
+      <div class="metric">Code points<b id="uCp">0</b></div>
+      <div class="metric">Graphemes<b id="uGr">0</b></div>
+    </div>
+    <div class="output">Rendered: <strong id="uRender">—</strong></div>
+  </section>
+
+  <!-- 05 LONG TEXT -->
+  <section class="card" id="longtext">
+    <h2><span class="num">05</span> Long Text Stress Test</h2>
+    <p class="hint">Max 500 characters. Try over-limit, then generate a 10 000-character payload.</p>
+    <div class="field">
+      <label for="lText">Message (max 500)</label>
+      <textarea id="lText" placeholder="Type a long message…" maxlength="500"></textarea>
+      <p class="counter" id="lCount">0 / 500</p>
+      <p class="error" id="lErr"></p>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-secondary" id="lGenerate">Generate 10 000 chars</button>
+      <button class="btn btn-secondary" id="lClear">Clear</button>
+    </div>
+    <div class="output" id="lOut">Length: <strong>0</strong></div>
+  </section>
+
+  <!-- 06 NUMBERS -->
+  <section class="card" id="numbers">
+    <h2><span class="num">06</span> Numeric Edge Cases</h2>
+    <p class="hint">Quantity must be an integer from 1 to 100. Try 0, -5, 1.5, 1e5, and "abc".</p>
+    <div class="grid-2">
+      <div class="field">
+        <label for="nNumber">Quantity (input type=number)</label>
+        <input id="nNumber" type="number" placeholder="1–100">
+      </div>
+      <div class="field">
+        <label for="nRaw">Raw value (plain text)</label>
+        <input id="nRaw" type="text" placeholder="e.g. 1e5, -0, 0.1+0.2" autocomplete="off">
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="nCheck">Validate</button>
+    </div>
+    <div class="output" id="nOut">Parsed: <strong>—</strong></div>
+    <p class="error" id="nErr"></p>
+  </section>
+
+  <!-- 07 DATES -->
+  <section class="card" id="dates">
+    <h2><span class="num">07</span> Date Edge Cases</h2>
+    <p class="hint">Pick a date with a native picker, or type raw strings like 2023-02-30 or 32/13/2024.</p>
+    <div class="grid-2">
+      <div class="field">
+        <label for="dPicker">Date picker (min 2020-01-01, max 2030-12-31)</label>
+        <input id="dPicker" type="date" min="2020-01-01" max="2030-12-31">
+      </div>
+      <div class="field">
+        <label for="dRaw">Raw date string</label>
+        <input id="dRaw" type="text" placeholder="2023-02-30 or 32/13/2024" autocomplete="off">
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="dCheck">Validate</button>
+    </div>
+    <div class="output" id="dOut">Result: <strong>—</strong></div>
+    <p class="error" id="dErr"></p>
+  </section>
+
+  <!-- 08 UPLOAD -->
+  <section class="card" id="upload">
+    <h2><span class="num">08</span> File Upload Edge Cases</h2>
+    <p class="hint">Only .txt or .csv, size 1 B – 100 KB. Try wrong type, empty file, or oversized file.</p>
+    <div class="field">
+      <label for="fInput">Choose a file</label>
+      <input type="file" id="fInput" accept=".txt,.csv">
+    </div>
+    <div class="output" id="fOut">No file selected.</div>
+    <p class="error" id="fErr"></p>
+  </section>
+
+  <!-- 09 RAPID CLICK -->
+  <section class="card" id="rapid">
+    <h2><span class="num">09</span> Rapid Click &amp; Double Submit</h2>
+    <p class="hint">Click the button fast. Every click is counted; the submit button debounces for 2 seconds.</p>
+    <div class="btn-row">
+      <button class="btn btn-secondary" id="rCounter">Click counter</button>
+      <button class="btn btn-primary" id="rSubmit">Submit (debounced)</button>
+    </div>
+    <div class="output">
+      Raw clicks: <strong id="rClicks">0</strong> ·
+      Submitted: <strong id="rSubmits">0</strong> ·
+      Blocked (debounced): <strong id="rBlocked">0</strong>
+    </div>
+  </section>
+
+  <!-- 10 NETWORK -->
+  <section class="card" id="network">
+    <h2><span class="num">10</span> Simulated Network Failures</h2>
+    <p class="hint">Choose an outcome and trigger the request. The UI must handle every state.</p>
+    <div class="grid-2">
+      <div class="field">
+        <label for="netMode">Outcome</label>
+        <select id="netMode">
+          <option value="success">Success (200)</option>
+          <option value="slow">Slow success (2.5 s)</option>
+          <option value="timeout">Timeout (5 s)</option>
+          <option value="error500">Server error (500)</option>
+          <option value="offline">Offline</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>&nbsp;</label>
+        <button class="btn btn-primary" id="netRun">Send request</button>
+      </div>
+    </div>
+    <div class="status idle" id="netStatus">Idle — no request sent yet.</div>
+  </section>
+
+  <!-- 11 EMPTY STATE -->
+  <section class="card" id="emptyState">
+    <h2><span class="num">11</span> Empty State / No Results</h2>
+    <p class="hint">Search the small dataset. Type gibberish to trigger the empty state.</p>
+    <div class="field">
+      <label for="esSearch">Search test cases</label>
+      <input id="esSearch" type="text" placeholder="e.g. login" autocomplete="off">
+    </div>
+    <ul class="list" id="esList"></ul>
+    <div class="empty" id="esEmpty" style="display:none">
+      <span class="icon">🔍</span>
+      <strong>No results found</strong>
+      <p class="tiny" style="margin:6px 0 0">Try a different keyword.</p>
+    </div>
+  </section>
+
+  <!-- 12 BROKEN RESOURCE -->
+  <section class="card" id="broken">
+    <h2><span class="num">12</span> Broken Resource</h2>
+    <p class="hint">Negative test: the image points to a missing file. A fallback should replace it.</p>
+    <div class="grid-2">
+      <div>
+        <p class="hint" style="margin-bottom:6px"><strong>Broken image</strong></p>
+        <img src="does-not-exist.png" alt="Broken image test" id="brokenImg" class="edge-img">
+        <div class="img-fallback" id="imgFallback">Image failed to load — expected in this negative test.</div>
+      </div>
+      <div>
+        <p class="hint" style="margin-bottom:6px"><strong>Missing API</strong></p>
+        <button class="btn btn-secondary" id="brokenFetch">Simulate 404 fetch</button>
+        <div class="output" id="brokenOut">No request sent.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 13 PAGINATION -->
+  <section class="card" id="pagination">
+    <h2><span class="num">13</span> Pagination Edges</h2>
+    <p class="hint">23 items, 5 per page. Check first/last page boundaries and disabled buttons.</p>
+    <ul class="list" id="pgList"></ul>
+    <div class="pager" id="pgPager"></div>
+  </section>
+
+</main>
+
+<!-- TEST LOG -->
+<aside id="logPanel">
+  <div class="log-head">
+    <span>Test Log</span>
+    <span>
+      <button id="logClear" type="button">Clear</button>
+      <button id="logToggle" type="button">Collapse</button>
+    </span>
+  </div>
+  <ul id="logList"></ul>
+</aside>
+
+<script>
+/* ============ HELPERS ============ */
+const logList = document.getElementById('logList');
+const logPanel = document.getElementById('logPanel');
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function log(msg, type = 'info'){
+  const li = document.createElement('li');
+  li.className = 'log-' + type;
+  const time = new Date().toLocaleTimeString([], {hour12:false});
+  li.innerHTML = `<span class="t">${time}</span>${escapeHtml(msg)}`;
+  logList.prepend(li);
+  while (logList.children.length > 80) logList.lastElementChild.remove();
+}
+
+document.getElementById('logClear').onclick = () => { logList.innerHTML = ''; };
+document.getElementById('logToggle').onclick = () => {
+  logPanel.classList.toggle('collapsed');
+  document.getElementById('logToggle').textContent =
+    logPanel.classList.contains('collapsed') ? 'Expand' : 'Collapse';
+};
+
+/* ============ 01 BOUNDARY ============ */
+const bUser = document.getElementById('bUser');
+const bUserErr = document.getElementById('bUserErr');
+const bOut = document.getElementById('bOut');
+
+bUser.addEventListener('input', () => {
+  const len = bUser.value.length;
+  bOut.innerHTML = `Length: <strong>${len}</strong> — ${len < 3 ? 'too short' : len > 12 ? 'too long' : 'within range'}`;
+});
+
+document.getElementById('bCheck').addEventListener('click', () => {
+  const len = bUser.value.length;
+  let err = '';
+  if (len === 0) err = 'Username is required.';
+  else if (len < 3) err = `Too short — minimum is 3 characters (got ${len}).`;
+  else if (len > 12) err = `Too long — maximum is 12 characters (got ${len}).`;
+
+  bUserErr.textContent = err;
+  bUser.classList.toggle('invalid', !!err);
+
+  if (err){
+    log(`Boundary check failed: ${err}`, 'error');
+  } else {
+    log(`Boundary check passed (length ${len})`, 'ok');
+  }
+});
+
+/* ============ 02 EMPTY / WHITESPACE ============ */
+const eText = document.getElementById('eText');
+const eEmail = document.getElementById('eEmail');
+const eTextErr = document.getElementById('eTextErr');
+const eEmailErr = document.getElementById('eEmailErr');
+const eOut = document.getElementById('eOut');
+
+document.getElementById('eFillSpaces').addEventListener('click', () => {
+  eText.value = '     ';
+  eEmail.value = '   ';
+  log('Filled text and email with whitespace only');
+});
+
+document.getElementById('eSubmit').addEventListener('click', () => {
+  const textTrim = eText.value.trim();
+  const emailTrim = eEmail.value.trim();
+  const errs = {};
+
+  if (!textTrim) errs.text = 'Text is required after trimming.';
+  if (!emailTrim) errs.email = 'Email is required after trimming.';
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailTrim)) errs.email = 'Invalid email format.';
+
+  eTextErr.textContent = errs.text || '';
+  eEmailErr.textContent = errs.email || '';
+  eText.classList.toggle('invalid', !!errs.text);
+  eEmail.classList.toggle('invalid', !!errs.email);
+
+  eOut.innerHTML = `Trimmed text: <strong>${escapeHtml(textTrim || '—')}</strong> · Trimmed email: <strong>${escapeHtml(emailTrim || '—')}</strong>`;
+
+  const keys = Object.keys(errs);
+  if (keys.length){
+    log(`Empty/whitespace submit blocked: ${keys.length} error(s)`, 'error');
+  } else {
+    log('Empty/whitespace submit passed', 'ok');
+  }
+});
+
+/* ============ 03 SPECIAL CHARACTERS ============ */
+const sInput = document.getElementById('sInput');
+const sEscaped = document.getElementById('sEscaped');
+const sWarn = document.getElementById('sWarn');
+const sWarnList = document.getElementById('sWarnList');
+const sInputErr = document.getElementById('sInputErr');
+
+const SUSPICIOUS = [
+  {re:/<script/i, label:'<script> tag'},
+  {re:/<\/script/i, label:'</script> closing tag'},
+  {re:/(\bor\b|\bOR\b)\s+['"]?\d+['"]?\s*=\s*['"]?\d+['"]?/, label:'SQL OR 1=1 pattern'},
+  {re:/'\s*(or|OR)\s+1\s*=\s*1/, label:'SQL injection quote'},
+  {re:/--\s/, label:'SQL comment (--)'},
+  {re:/;\s*drop\s+table/i, label:'DROP TABLE pattern'},
+  {re:/\.\.\//, label:'Path traversal (../)'},
+  {re:/<!--/, label:'HTML comment'},
+];
+
+function analyzeSpecial(){
+  const raw = sInput.value;
+  sEscaped.textContent = raw ? escapeHtml(raw) : '—';
+
+  const hits = [];
+  SUSPICIOUS.forEach(p => { if (p.re.test(raw)) hits.push(p.label); });
+
+  if (hits.length){
+    sWarn.style.display = 'block';
+    sWarnList.innerHTML = hits.map(h => `<li>${escapeHtml(h)}</li>`).join('');
+    sInputErr.textContent = '';
+    log('Suspicious patterns: ' + hits.join(', '), 'warn');
+  } else {
+    sWarn.style.display = 'none';
+    sWarnList.innerHTML = '';
+    sInputErr.textContent = '';
+  }
+
+  const tooLong = raw.length > 200;
+  if (tooLong){
+    sInputErr.textContent = `Input too long (${raw.length} chars, max 200).`;
+    sInput.classList.add('invalid');
+  } else {
+    sInput.classList.remove('invalid');
+  }
+}
+
+sInput.addEventListener('input', analyzeSpecial);
+
+document.getElementById('sLoadSample').addEventListener('click', () => {
+  sInput.value = `<script>alert('x')</script> ' OR 1=1 -- ../../etc/passwd`;
+  analyzeSpecial();
+  log('Loaded special-character sample');
+});
+
+/* ============ 04 UNICODE ============ */
+const uInput = document.getElementById('uInput');
+const uJs = document.getElementById('uJs');
+const uCp = document.getElementById('uCp');
+const uGr = document.getElementById('uGr');
+const uRender = document.getElementById('uRender');
+
+function segmenter(){
+  try { return new Intl.Segmenter(undefined, {granularity:'grapheme'}); }
+  catch(e){ return null; }
+}
+const graphemeSegmenter = segmenter();
+
+function updateUnicode(){
+  const s = uInput.value;
+  uJs.textContent = s.length;
+  uCp.textContent = [...s].length;
+  if (graphemeSegmenter){
+    uGr.textContent = [...graphemeSegmenter.segment(s)].length;
+  } else {
+    uGr.textContent = 'n/a';
+  }
+  uRender.textContent = s.length > 120 ? s.slice(0, 120) + '…' : s;
+}
+
+uInput.addEventListener('input', updateUnicode);
+
+document.getElementById('uSample').addEventListener('click', () => {
+  uInput.value = 'Hello 👋🏽 world — café — 日本語 — 👨‍👩‍👧‍👦';
+  updateUnicode();
+  log('Loaded emoji sample for Unicode testing');
+});
+
+updateUnicode();
+
+/* ============ 05 LONG TEXT ============ */
+const lText = document.getElementById('lText');
+const lCount = document.getElementById('lCount');
+const lErr = document.getElementById('lErr');
+const lOut = document.getElementById('lOut');
+
+function updateLongText(){
+  const len = lText.value.length;
+  lCount.textContent = `${len} / 500`;
+  lCount.classList.toggle('over', len >= 500);
+  lOut.innerHTML = `Length: <strong>${len}</strong>`;
+  lErr.textContent = len >= 500 ? 'Limit reached — no more characters allowed.' : '';
+}
+
+lText.addEventListener('input', updateLongText);
+
+document.getElementById('lGenerate').addEventListener('click', () => {
+  const payload = 'a'.repeat(10000);
+  // Put into a hidden field to test overflow without breaking textarea maxlength
+  lText.value = payload.slice(0, 500);
+  lCount.textContent = `${payload.length} / 500 (capped by maxlength)`;
+  lCount.classList.add('over');
+  lOut.innerHTML = `Attempted payload length: <strong>${payload.length}</strong> — textarea capped at <strong>500</strong>.`;
+  log('Generated 10 000-character payload; input capped by maxlength', 'warn');
+});
+
+document.getElementById('lClear').addEventListener('click', () => {
+  lText.value = '';
+  updateLongText();
+  log('Long text cleared');
+});
+
+updateLongText();
+
+/* ============ 06 NUMBERS ============ */
+const nNumber = document.getElementById('nNumber');
+const nRaw = document.getElementById('nRaw');
+const nOut = document.getElementById('nOut');
+const nErr = document.getElementById('nErr');
+
+function validateQuantity(raw){
+  if (raw === '' || raw === null || raw === undefined){
+    return {ok:false, msg:'Value is required.'};
+  }
+  const trimmed = String(raw).trim();
+  if (trimmed === '') return {ok:false, msg:'Value is required.'};
+
+  // Reject things that look like non-decimal numbers when using the raw field
+  if (/[a-zA-Z]/.test(trimmed)) return {ok:false, msg:'Value must be a number.'};
+  if (/[eE]/.test(trimmed)) return {ok:false, msg:'Scientific notation is not allowed.'};
+
+  const n = Number(trimmed);
+  if (Number.isNaN(n)) return {ok:false, msg:'Not a number.'};
+  if (!Number.isFinite(n)) return {ok:false, msg:'Number is not finite.'};
+  if (!Number.isInteger(n)) return {ok:false, msg:'Must be an integer (no decimals).'};
+  if (n < 1) return {ok:false, msg:'Must be at least 1.'};
+  if (n > 100) return {ok:false, msg:'Must be at most 100.'};
+  return {ok:true, n};
+}
+
+document.getElementById('nCheck').addEventListener('click', () => {
+  const raw = nRaw.value !== '' ? nRaw.value : nNumber.value;
+  const res = validateQuantity(raw);
+  if (res.ok){
+    nOut.innerHTML = `Parsed: <strong>${res.n}</strong> <span class="tag ok">valid</span>`;
+    nErr.textContent = '';
+    log(`Numeric check passed: ${res.n}`, 'ok');
+  } else {
+    nOut.innerHTML = `Parsed: <strong>—</strong> <span class="tag err">invalid</span>`;
+    nErr.textContent = res.msg;
+    log(`Numeric check failed (${raw}): ${res.msg}`, 'error');
+  }
+});
+
+/* ============ 07 DATES ============ */
+const dPicker = document.getElementById('dPicker');
+const dRaw = document.getElementById('dRaw');
+const dOut = document.getElementById('dOut');
+const dErr = document.getElementById('dErr');
+
+function validateDate(str){
+  if (!str) return {ok:false, msg:'Date is required.'};
+  const trimmed = str.trim();
+
+  // Strict YYYY-MM-DD check
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+  if (!m){
+    return {ok:false, msg:'Expected format: YYYY-MM-DD.'};
+  }
+  const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+  if (mo < 1 || mo > 12) return {ok:false, msg:'Month is out of range.'};
+  if (d < 1 || d > 31) return {ok:false, msg:'Day is out of range.'};
+
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d){
+    return {ok:false, msg:'That date does not exist (e.g. Feb 30).'};
+  }
+
+  const iso = dt.toISOString().slice(0,10);
+  if (iso < '2020-01-01' || iso > '2030-12-31'){
+    return {ok:false, msg:'Date is outside the allowed range (2020-01-01 to 2030-12-31).'};
+  }
+  return {ok:true, iso};
+}
+
+document.getElementById('dCheck').addEventListener('click', () => {
+  const usePicker = dPicker.value && !dRaw.value;
+  const raw = dRaw.value || dPicker.value;
+  const res = validateDate(raw);
+
+  if (res.ok){
+    dOut.innerHTML = `Result: <strong>${res.iso}</strong> <span class="tag ok">valid</span>${usePicker ? ' <span class="tiny">(from picker)</span>' : ''}`;
+    dErr.textContent = '';
+    log(`Date check passed: ${res.iso}`, 'ok');
+  } else {
+    dOut.innerHTML = `Result: <strong>—</strong> <span class="tag err">invalid</span>`;
+    dErr.textContent = res.msg;
+    log(`Date check failed (${raw}): ${res.msg}`, 'error');
+  }
+});
+
+/* ============ 08 FILE UPLOAD ============ */
+const fInput = document.getElementById('fInput');
+const fOut = document.getElementById('fOut');
+const fErr = document.getElementById('fErr');
+
+const ALLOWED_EXT = ['.txt', '.csv'];
+const MAX_SIZE = 100 * 1024; // 100 KB
+
+fInput.addEventListener('change', e => {
+  const f = e.target.files[0];
+  if (!f){
+    fOut.textContent = 'No file selected.';
+    fErr.textContent = '';
+    return;
+  }
+
+  const name = f.name.toLowerCase();
+  const hasAllowedExt = ALLOWED_EXT.some(ext => name.endsWith(ext));
+  let err = '';
+
+  if (!hasAllowedExt) err = 'Invalid file type — only .txt and .csv are allowed.';
+  else if (f.size === 0) err = 'File is empty (0 bytes) — not allowed.';
+  else if (f.size > MAX_SIZE) err = `File is too large (${(f.size/1024).toFixed(1)} KB, max 100 KB).`;
+
+  fOut.innerHTML = `File: <strong>${escapeHtml(f.name)}</strong> · Size: <strong>${(f.size/1024).toFixed(2)} KB</strong> · Type: <strong>${escapeHtml(f.type || 'unknown')}</strong>`;
+
+  if (err){
+    fErr.textContent = err;
+    fInput.classList.add('invalid');
+    log('Upload rejected: ' + err, 'error');
+  } else {
+    fErr.textContent = '';
+    fInput.classList.remove('invalid');
+    log(`Upload accepted: ${f.name} (${(f.size/1024).toFixed(2)} KB)`, 'ok');
+  }
+});
+
+/* ============ 09 RAPID CLICK ============ */
+let rawClicks = 0, submits = 0, blocked = 0;
+let submitLock = false;
+let lockTimer = null;
+
+const rClicks = document.getElementById('rClicks');
+const rSubmits = document.getElementById('rSubmits');
+const rBlocked = document.getElementById('rBlocked');
+const rSubmit = document.getElementById('rSubmit');
+
+document.getElementById('rCounter').addEventListener('click', () => {
+  rawClicks++;
+  rClicks.textContent = rawClicks;
+  log(`Click counter: ${rawClicks}`);
+});
+
+rSubmit.addEventListener('click', () => {
+  if (submitLock){
+    blocked++;
+    rBlocked.textContent = blocked;
+    log('Submit blocked — debounce active', 'warn');
+    return;
+  }
+  submits++;
+  rSubmits.textContent = submits;
+  submitLock = true;
+  rSubmit.disabled = true;
+  rSubmit.textContent = 'Submitting…';
+  log(`Submit accepted (#${submits}) — locked for 2s`, 'ok');
+
+  lockTimer = setTimeout(() => {
+    submitLock = false;
+    rSubmit.disabled = false;
+    rSubmit.textContent = 'Submit (debounced)';
+    log('Debounce released — ready again');
+  }, 2000);
+});
+
+/* ============ 10 NETWORK ============ */
+const netMode = document.getElementById('netMode');
+const netStatus = document.getElementById('netStatus');
+const netRun = document.getElementById('netRun');
+
+function setStatus(state, text, spinner){
+  netStatus.className = 'status ' + state;
+  netStatus.innerHTML = (spinner ? '<span class="spin"></span>' : '') + ' ' + escapeHtml(text);
+}
+
+netRun.addEventListener('click', () => {
+  const mode = netMode.value;
+  netRun.disabled = true;
+
+  if (mode === 'success'){
+    setStatus('loading', 'Sending request…', true);
+    setTimeout(() => {
+      setStatus('success', '200 OK — data loaded successfully.');
+      log('Network simulation: 200 OK', 'ok');
+      netRun.disabled = false;
+    }, 400);
+  }
+  else if (mode === 'slow'){
+    setStatus('loading', 'Slow request in progress…', true);
+    setTimeout(() => {
+      setStatus('success', '200 OK — completed after 2.5 s.');
+      log('Network simulation: slow success (2.5 s)', 'ok');
+      netRun.disabled = false;
+    }, 2500);
+  }
+  else if (mode === 'timeout'){
+    setStatus('loading', 'Request sent — waiting…', true);
+    setTimeout(() => {
+      setStatus('timeout', 'Request timed out after 5 s.');
+      log('Network simulation: timeout', 'warn');
+      netRun.disabled = false;
+    }, 5000);
+  }
+  else if (mode === 'error500'){
+    setStatus('loading', 'Sending request…', true);
+    setTimeout(() => {
+      setStatus('error', '500 Internal Server Error.');
+      log('Network simulation: 500 error', 'error');
+      netRun.disabled = false;
+    }, 700);
+  }
+  else if (mode === 'offline'){
+    setStatus('error', 'Offline — request could not be sent.');
+    log('Network simulation: offline', 'error');
+    netRun.disabled = false;
+  }
+});
+
+/* ============ 11 EMPTY STATE ============ */
+const esData = [
+  'Login with valid user',
+  'Login with locked user',
+  'Cart badge updates',
+  'Checkout total calculation',
+  'Product sorting by price',
+  'Search returns zero results',
+  'Form validation errors',
+  'Password min length',
+  'Logout clears session',
+];
+
+const esSearch = document.getElementById('esSearch');
+const esList = document.getElementById('esList');
+const esEmpty = document.getElementById('esEmpty');
+
+function renderEs(){
+  const q = esSearch.value.trim().toLowerCase();
+  const rows = esData.filter(item => item.toLowerCase().includes(q));
+
+  if (!rows.length){
+    esList.innerHTML = '';
+    esList.style.display = 'none';
+    esEmpty.style.display = 'block';
+    log(`Empty state shown for search "${q}"`, 'warn');
+  } else {
+    esList.style.display = 'block';
+    esEmpty.style.display = 'none';
+    esList.innerHTML = rows.map((item, i) =>
+      `<li><span>${escapeHtml(item)}</span><span class="id">#${i+1}</span></li>`
+    ).join('');
+  }
+}
+
+esSearch.addEventListener('input', renderEs);
+renderEs();
+
+/* ============ 12 BROKEN RESOURCE ============ */
+const brokenImg = document.getElementById('brokenImg');
+brokenImg.addEventListener('error', () => {
+  brokenImg.style.display = 'none';
+  document.getElementById('imgFallback').style.display = 'block';
+  log('Broken image detected — fallback shown', 'error');
+});
+
+document.getElementById('brokenFetch').addEventListener('click', () => {
+  const out = document.getElementById('brokenOut');
+  out.innerHTML = 'Sending request…';
+  setTimeout(() => {
+    out.innerHTML = `Response: <strong>404 Not Found</strong> <span class="tag err">missing resource</span>`;
+    log('Simulated 404 response', 'error');
+  }, 600);
+});
+
+/* ============ 13 PAGINATION ============ */
+const pgData = Array.from({length: 23}, (_, i) => ({
+  id: i + 1,
+  title: `Test case #${String(i + 1).padStart(2, '0')}`
+}));
+const PAGE_SIZE = 5;
+let pgPage = 1;
+
+const pgList = document.getElementById('pgList');
+const pgPager = document.getElementById('pgPager');
+
+function renderPagination(){
+  const totalPages = Math.ceil(pgData.length / PAGE_SIZE);
+  if (pgPage < 1) pgPage = 1;
+  if (pgPage > totalPages) pgPage = totalPages;
+
+  const start = (pgPage - 1) * PAGE_SIZE;
+  const slice = pgData.slice(start, start + PAGE_SIZE);
+
+  pgList.innerHTML = slice.map(item =>
+    `<li><span>${escapeHtml(item.title)}</span><span class="id">ID ${item.id}</span></li>`
+  ).join('');
+
+  let html = '';
+  html += `<button data-pg="prev" ${pgPage === 1 ? 'disabled' : ''}>‹ Prev</button>`;
+  for (let i = 1; i <= totalPages; i++){
+    html += `<button data-pg="${i}" class="${i === pgPage ? 'active' : ''}">${i}</button>`;
+  }
+  html += `<button data-pg="next" ${pgPage === totalPages ? 'disabled' : ''}>Next ›</button>`;
+  html += `<span class="info">Page ${pgPage} of ${totalPages} · ${pgData.length} items</span>`;
+
+  pgPager.innerHTML = html;
+}
+
+pgPager.addEventListener('click', e => {
+  const btn = e.target.closest('button');
+  if (!btn || btn.disabled) return;
+  const val = btn.dataset.pg;
+  const totalPages = Math.ceil(pgData.length / PAGE_SIZE);
+
+  if (val === 'prev') pgPage = Math.max(1, pgPage - 1);
+  else if (val === 'next') pgPage = Math.min(totalPages, pgPage + 1);
+  else pgPage = Number(val);
+
+  renderPagination();
+  log(`Pagination navigated to page ${pgPage} of ${totalPages}`);
+});
+
+renderPagination();
+
+/* ============ WELCOME ============ */
+log('EdgeRail Sandbox loaded — start testing edge cases!', 'ok');
+</script>
+</body>
+</html>

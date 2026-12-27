@@ -1,0 +1,1543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RoleGate HR Demo — Role-Based &amp; Workflow Testing</title>
+<style>
+  :root{
+    --bg:#f5f3ff; --card:#fff; --ink:#1e1b4b; --muted:#6b7280;
+    --brand:#7c3aed; --brand-dark:#6d28d9; --brand-soft:#ede9fe;
+    --ok:#059669; --warn:#d97706; --err:#dc2626;
+    --line:#e5e7eb; --radius:14px;
+    --shadow:0 1px 2px rgba(30,27,75,.06), 0 8px 24px rgba(30,27,75,.07);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;padding-bottom:140px;line-height:1.5;color:var(--ink);background:var(--bg);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  header{background:linear-gradient(135deg,#6d28d9,#7c3aed);color:#fff;padding:24px 20px}
+  header .wrap{max-width:1100px;margin:0 auto;display:flex;gap:16px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+  header h1{margin:0 0 4px;font-size:clamp(22px,4vw,30px)}
+  header p{margin:0;opacity:.92;font-size:14px}
+  .header-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .session-info{font-size:12px;opacity:.95;font-weight:600}
+  .role-pill{background:#fff;color:var(--brand-dark);font-weight:800;font-size:12px;padding:6px 12px;border-radius:999px}
+
+  nav{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line)}
+  nav .wrap{max-width:1100px;margin:0 auto;display:flex;gap:6px;overflow-x:auto;padding:8px 12px}
+  nav a{text-decoration:none;color:var(--muted);font-size:13px;font-weight:600;padding:6px 10px;border-radius:8px;white-space:nowrap}
+  nav a:hover{background:var(--brand-soft);color:var(--brand-dark)}
+
+  main{max-width:1100px;margin:0 auto;padding:20px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-bottom:20px;box-shadow:var(--shadow);scroll-margin-top:64px}
+  .card h2{margin:0 0 4px;font-size:18px;display:flex;align-items:center;gap:8px}
+  .card h2 .num{background:var(--brand-soft);color:var(--brand-dark);font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px}
+  .card h3{margin:0 0 10px;font-size:15px}
+  .hint{margin:0 0 16px;color:var(--muted);font-size:13px}
+
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  @media(max-width:900px){.grid-4{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:820px){.grid-3{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:720px){.grid-2,.grid-3,.grid-4{grid-template-columns:1fr}}
+
+  .box{background:#fafaf9;border:1px solid var(--line);border-radius:12px;padding:16px}
+  .field{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
+  .field label{font-size:13px;font-weight:600;color:#374151}
+  .field input,.field select,.field textarea{padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px;font-family:inherit;background:#fff;color:var(--ink);width:100%}
+  .field textarea{resize:vertical;min-height:70px}
+  .field input:focus,.field select:focus,.field textarea:focus{outline:2px solid #ddd6fe;border-color:var(--brand)}
+  .field input.invalid,.field textarea.invalid{border-color:var(--err);background:#fef2f2}
+  .error{color:var(--err);font-size:12px;min-height:16px;margin:0}
+  .tiny{font-size:12px;color:var(--muted)}
+  .notice{background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:12px 14px;font-size:14px;color:#1e3a8a}
+  .notice a{color:var(--brand-dark);font-weight:700}
+  .denied{background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:12px 14px;font-size:14px;color:#b91c1c;font-weight:600}
+
+  .btn{font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;padding:10px 16px;border-radius:10px;border:1px solid transparent;transition:background .15s,transform .06s,opacity .15s;text-decoration:none;display:inline-block}
+  .btn:active{transform:translateY(1px)}
+  .btn-primary{background:var(--brand);color:#fff}
+  .btn-primary:hover{background:var(--brand-dark)}
+  .btn-secondary{background:#fff;border-color:var(--line);color:#374151}
+  .btn-secondary:hover{background:#f9fafb}
+  .btn-danger{background:#fff;border-color:#fecaca;color:var(--err)}
+  .btn-danger:hover{background:#fef2f2}
+  .btn-ok{background:#fff;border-color:#86efac;color:#15803d}
+  .btn-ok:hover{background:#f0fdf4}
+  .btn-sm{padding:6px 10px;font-size:13px;border-radius:8px}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .btn-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+  .stat{background:#fafaf9;border:1px solid var(--line);border-radius:12px;padding:14px}
+  .stat .label{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+  .stat .value{font-size:26px;font-weight:800;color:var(--brand-dark);margin-top:4px}
+  .stat .sub{font-size:12px;color:var(--muted);margin-top:2px}
+
+  .table-tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .table-tools input,.table-tools select{padding:9px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px;font-family:inherit;background:#fff}
+  .table-tools input{flex:1;min-width:160px}
+
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  thead th{text-align:left;padding:10px 12px;background:#fafaf9;border-bottom:2px solid var(--line);white-space:nowrap;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#475569}
+  tbody td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+  tbody tr:hover{background:#fafaf9}
+
+  .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap}
+  .badge-admin{background:#ede9fe;color:#6d28d9}
+  .badge-hr{background:#dbeafe;color:#1e40af}
+  .badge-manager{background:#fef3c7;color:#b45309}
+  .badge-employee{background:#dcfce7;color:#15803d}
+  .badge-active{background:#dcfce7;color:#15803d}
+  .badge-locked{background:#fee2e2;color:#b91c1c}
+
+  .status{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap}
+  .st-pending-manager{background:#fef3c7;color:#b45309}
+  .st-pending-hr{background:#dbeafe;color:#1e40af}
+  .st-approved{background:#dcfce7;color:#15803d}
+  .st-rejected{background:#fee2e2;color:#b91c1c}
+  .st-cancelled{background:#e5e7eb;color:#4b5563}
+
+  .emp-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .emp-row:last-child{border-bottom:none}
+  .avatar{width:38px;height:38px;border-radius:50%;background:var(--brand);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+  .emp-main{min-width:0;flex:1}
+  .emp-main strong{font-size:14px}
+  .emp-main .meta{font-size:12px;color:var(--muted)}
+  .emp-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+
+  .leave-card{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px;background:#fff}
+  .leave-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+  .leave-title{font-weight:700;font-size:14px}
+  .leave-meta{font-size:12px;color:var(--muted);margin-top:2px}
+  .leave-body{font-size:13px;color:#374151;margin:8px 0}
+  .leave-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+
+  .stepper{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+  .step{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:#f3f4f6;color:#6b7280}
+  .step.done{background:#dcfce7;color:#15803d}
+  .step.current{background:var(--brand);color:#fff}
+  .step.failed{background:#fee2e2;color:#b91c1c}
+
+  .matrix{overflow-x:auto}
+  .matrix table{font-size:12px;min-width:640px}
+  .matrix th.role-col{text-align:center}
+  .matrix td{text-align:center;font-weight:700}
+  .matrix td.allow{color:var(--ok)}
+  .matrix td.deny{color:#cbd5e1}
+  .matrix td.current-col{background:#f5f3ff}
+  .matrix th.current-col{background:#ede9fe;color:var(--brand-dark)}
+  .matrix td:first-child,.matrix th:first-child{text-align:left;font-weight:600;color:#374151}
+
+  .flow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px}
+  .flow .state{background:#f3f4f6;border:1px solid var(--line);padding:6px 12px;border-radius:999px;font-weight:700}
+  .flow .state.pending-manager{background:#fef3c7;border-color:#fde68a;color:#b45309}
+  .flow .state.pending-hr{background:#dbeafe;border-color:#bfdbfe;color:#1e40af}
+  .flow .state.approved{background:#dcfce7;border-color:#86efac;color:#15803d}
+  .flow .state.rejected{background:#fee2e2;border-color:#fecaca;color:#b91c1c}
+  .flow .state.cancelled{background:#e5e7eb;border-color:#d1d5db;color:#4b5563}
+  .flow .arrow{color:#9ca3af;font-weight:700}
+
+  .scenario{display:flex;gap:12px;padding:12px;border:1px solid var(--line);border-radius:12px;margin-bottom:10px;background:#fff}
+  .scenario input[type=checkbox]{width:18px;height:18px;accent-color:var(--brand);cursor:pointer;margin-top:2px;flex-shrink:0}
+  .scenario .s-title{font-weight:700;font-size:14px;cursor:pointer}
+  .scenario .s-body{font-size:13px;color:var(--muted);margin-top:4px}
+  .scenario .s-body b{color:#374151}
+  .scenario.done{background:#f0fdf4;border-color:#86efac}
+  .scenario.done .s-title{text-decoration:line-through;color:#15803d}
+
+  .audit-item{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
+  .audit-item:last-child{border-bottom:none}
+  .audit-time{color:var(--muted);font-size:12px;white-space:nowrap;min-width:70px}
+  .audit-tag{display:inline-block;font-size:10px;font-weight:800;padding:1px 6px;border-radius:6px;margin-right:6px}
+  .at-ok{background:#dcfce7;color:#15803d}
+  .at-deny{background:#fee2e2;color:#b91c1c}
+  .at-info{background:#ede9fe;color:#6d28d9}
+  .at-warn{background:#fef3c7;color:#b45309}
+
+  .empty{text-align:center;padding:28px 16px;color:var(--muted);font-size:14px;border:1px dashed var(--line);border-radius:12px}
+  .empty .icon{font-size:30px;display:block;margin-bottom:8px;opacity:.5}
+
+  .modal-backdrop{position:fixed;inset:0;background:rgba(30,27,75,.55);display:none;align-items:center;justify-content:center;padding:20px;z-index:60}
+  .modal-backdrop.open{display:flex}
+  .modal{background:#fff;border-radius:16px;max-width:480px;width:100%;max-height:88vh;overflow-y:auto;padding:22px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+  .modal .close-x{float:right;background:none;border:none;font-size:20px;cursor:pointer;color:var(--muted);line-height:1}
+  .modal h3{margin:0 0 10px;font-size:18px}
+  .review-box{background:#fafaf9;border:1px solid var(--line);border-radius:12px;padding:14px;font-size:14px}
+  .review-box .label{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+  .review-box .val{margin:2px 0 10px;color:#374151}
+
+  #toast{position:fixed;left:50%;top:20px;transform:translateX(-50%) translateY(-20px);background:#1e1b4b;color:#fff;padding:10px 18px;border-radius:10px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:90;max-width:90vw;text-align:center}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  #toast.error{background:#b91c1c}
+  #toast.ok{background:#15803d}
+  #toast.warn{background:#b45309}
+
+  #logPanel{position:fixed;right:16px;bottom:16px;width:min(360px,calc(100vw - 32px));max-height:55vh;background:#1e1b4b;color:#e0e7ff;border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.35);display:flex;flex-direction:column;z-index:70;font-size:12px;overflow:hidden}
+  #logPanel .log-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:#312e81;font-weight:700;font-size:12px}
+  #logPanel .log-head button{background:none;border:none;color:#a5b4fc;cursor:pointer;font-size:12px;font-family:inherit}
+  #logPanel .log-head button:hover{color:#fff}
+  #logList{list-style:none;margin:0;padding:8px;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+  #logList li{padding:4px 6px;border-radius:6px;background:#312e81;line-height:1.4;word-break:break-word;color:#c7d2fe}
+  #logList li .t{color:#818cf8;margin-right:6px}
+  #logList li.log-ok{color:#86efac}
+  #logList li.log-error{color:#fca5a5}
+  #logList li.log-warn{color:#fcd34d}
+  #logPanel.collapsed #logList{display:none}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div>
+      <h1>RoleGate HR Demo</h1>
+      <p>Role-based access control &amp; leave approval workflow testing.</p>
+    </div>
+    <div class="header-actions">
+      <span class="session-info" id="sessionInfo">Not signed in</span>
+      <span class="role-pill" id="rolePill" style="display:none">—</span>
+      <button class="btn btn-secondary btn-sm" data-action="resetDemo">Reset demo</button>
+    </div>
+  </div>
+</header>
+
+<nav>
+  <div class="wrap">
+    <a href="#login">Login</a>
+    <a href="#dashboard">Dashboard</a>
+    <a href="#employees">Employees</a>
+    <a href="#leave">Leave</a>
+    <a href="#approvals">Approvals</a>
+    <a href="#matrix">Permission Matrix</a>
+    <a href="#workflow">Workflow</a>
+    <a href="#audit">Audit Log</a>
+    <a href="#scenarios">Test Scenarios</a>
+  </div>
+</nav>
+
+<main>
+
+  <!-- 01 LOGIN -->
+  <section class="card" id="login">
+    <h2><span class="num">01</span> Sign In — Role Selection</h2>
+    <p class="hint">Each demo account has a different role. Try each one to compare permissions.</p>
+    <div id="loginArea"></div>
+  </section>
+
+  <!-- 02 DASHBOARD -->
+  <section class="card" id="dashboard">
+    <h2><span class="num">02</span> Dashboard</h2>
+    <p class="hint">Stats change based on the signed-in role.</p>
+    <div id="dashboardArea"></div>
+  </section>
+
+  <!-- 03 EMPLOYEES -->
+  <section class="card" id="employees">
+    <h2><span class="num">03</span> Employee Directory</h2>
+    <p class="hint">Who you see and what you can do depends on your role. Admin and HR can manage records.</p>
+    <div id="employeesArea"></div>
+  </section>
+
+  <!-- 04 LEAVE -->
+  <section class="card" id="leave">
+    <h2><span class="num">04</span> Leave Requests</h2>
+    <p class="hint">Employees submit requests; managers and HR approve them.</p>
+    <div id="leaveArea"></div>
+  </section>
+
+  <!-- 05 APPROVALS -->
+  <section class="card" id="approvals">
+    <h2><span class="num">05</span> Approvals Inbox</h2>
+    <p class="hint">Requests waiting for your role’s decision.</p>
+    <div id="approvalsArea"></div>
+  </section>
+
+  <!-- 06 PERMISSION MATRIX -->
+  <section class="card" id="matrix">
+    <h2><span class="num">06</span> Permission Matrix</h2>
+    <p class="hint">Green tick = allowed. The column for your current role is highlighted.</p>
+    <div id="matrixArea"></div>
+  </section>
+
+  <!-- 07 WORKFLOW -->
+  <section class="card" id="workflow">
+    <h2><span class="num">07</span> Leave Workflow Reference</h2>
+    <p class="hint">States and transitions for the leave approval process.</p>
+    <div id="workflowArea"></div>
+  </section>
+
+  <!-- 08 AUDIT LOG -->
+  <section class="card" id="audit">
+    <h2><span class="num">08</span> Audit Log</h2>
+    <p class="hint">Security-relevant events. Only Admin and HR Manager can view this section.</p>
+    <div id="auditArea"></div>
+  </section>
+
+  <!-- 09 SCENARIOS -->
+  <section class="card" id="scenarios">
+    <h2><span class="num">09</span> Role &amp; Workflow Test Scenarios</h2>
+    <p class="hint">Work through each scenario and tick it off once you’ve verified the expected result.</p>
+    <div id="scenarioArea"></div>
+    <div class="box" style="margin-top:14px">
+      Completed: <strong id="scenarioProgress">0 / 0</strong>
+    </div>
+  </section>
+
+</main>
+
+<!-- MODAL -->
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal" id="modalBox"></div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<!-- TEST LOG -->
+<aside id="logPanel">
+  <div class="log-head">
+    <span>Test Log</span>
+    <span>
+      <button id="logClear" type="button">Clear</button>
+      <button id="logToggle" type="button">Collapse</button>
+    </span>
+  </div>
+  <ul id="logList"></ul>
+</aside>
+
+<script>
+/* =========================================================
+   HELPERS
+========================================================= */
+const $ = s => document.querySelector(s);
+const logList = document.getElementById('logList');
+const logPanel = document.getElementById('logPanel');
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function log(msg, type = 'info'){
+  const li = document.createElement('li');
+  li.className = 'log-' + type;
+  const time = new Date().toLocaleTimeString([], {hour12:false});
+  li.innerHTML = `<span class="t">${time}</span>${escapeHtml(msg)}`;
+  logList.prepend(li);
+  while (logList.children.length > 90) logList.lastElementChild.remove();
+}
+let toastTimer = null;
+function toast(msg, type = ''){
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'show ' + type;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.className = ''; }, 2600);
+}
+document.getElementById('logClear').onclick = () => { logList.innerHTML = ''; };
+document.getElementById('logToggle').onclick = () => {
+  logPanel.classList.toggle('collapsed');
+  document.getElementById('logToggle').textContent =
+    logPanel.classList.contains('collapsed') ? 'Expand' : 'Collapse';
+};
+function fmtDate(iso){
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (isNaN(d)) return iso;
+  return d.toLocaleDateString(undefined, {year:'numeric', month:'short', day:'numeric'});
+}
+function daysBetween(from, to){
+  const a = new Date(from), b = new Date(to);
+  if (isNaN(a) || isNaN(b)) return 0;
+  const diff = Math.round((b - a) / 86400000) + 1;
+  return diff > 0 ? diff : 0;
+}
+function todayISO(){
+  return new Date().toISOString().slice(0,10);
+}
+
+/* =========================================================
+   ROLES & PERMISSIONS
+========================================================= */
+const ROLES = ['Admin', 'HR Manager', 'Manager', 'Employee'];
+
+const PERMISSIONS = {
+  'Admin': [
+    'employees.view','employees.create','employees.edit','employees.delete',
+    'leave.submit','leave.viewOwn','leave.viewTeam','leave.viewAll',
+    'leave.approveManager','leave.approveHR','leave.cancel',
+    'audit.view','settings.view'
+  ],
+  'HR Manager': [
+    'employees.view','employees.create','employees.edit',
+    'leave.submit','leave.viewOwn','leave.viewTeam','leave.viewAll',
+    'leave.approveHR','leave.cancel',
+    'audit.view','settings.view'
+  ],
+  'Manager': [
+    'employees.viewTeam',
+    'leave.submit','leave.viewOwn','leave.viewTeam',
+    'leave.approveManager','leave.cancel'
+  ],
+  'Employee': [
+    'employees.viewOwn',
+    'leave.submit','leave.viewOwn','leave.cancel'
+  ]
+};
+
+const ACTIONS = [
+  {key:'employees.view',        label:'View employee directory (all)'},
+  {key:'employees.viewTeam',    label:'View team members'},
+  {key:'employees.viewOwn',     label:'View own profile'},
+  {key:'employees.create',      label:'Create employee'},
+  {key:'employees.edit',        label:'Edit employee'},
+  {key:'employees.delete',      label:'Delete employee'},
+  {key:'leave.submit',          label:'Submit leave request'},
+  {key:'leave.viewOwn',         label:'View own leave requests'},
+  {key:'leave.viewTeam',        label:'View team leave requests'},
+  {key:'leave.viewAll',         label:'View all leave requests'},
+  {key:'leave.approveManager',  label:'Approve leave (manager stage)'},
+  {key:'leave.approveHR',       label:'Approve leave (HR stage)'},
+  {key:'leave.cancel',          label:'Cancel own leave request'},
+  {key:'audit.view',            label:'View audit log'},
+  {key:'settings.view',         label:'View settings'}
+];
+
+function can(perm){
+  if (!state.session) return false;
+  return (PERMISSIONS[state.session.role] || []).includes(perm);
+}
+
+/* =========================================================
+   DATA
+========================================================= */
+const DEMO_USERS = [
+  {email:'admin@rolegate.test',    password:'Passw0rd!', name:'Ava Admin',      role:'Admin',       empId:'E001', locked:false},
+  {email:'hr@rolegate.test',       password:'Passw0rd!', name:'Hana HR',        role:'HR Manager',  empId:'E002', locked:false},
+  {email:'manager@rolegate.test',  password:'Passw0rd!', name:'Marco Manager',  role:'Manager',     empId:'E003', locked:false},
+  {email:'employee@rolegate.test', password:'Passw0rd!', name:'Emma Employee',  role:'Employee',    empId:'E004', locked:false},
+  {email:'locked@rolegate.test',   password:'Passw0rd!', name:'Leo Locked',     role:'Employee',    empId:'E005', locked:true}
+];
+
+const SEED_EMPLOYEES = [
+  {id:'E001', name:'Ava Admin',     dept:'IT',           title:'System Administrator',   managerId:null,   email:'admin@rolegate.test',    status:'Active'},
+  {id:'E002', name:'Hana HR',       dept:'HR',           title:'HR Manager',             managerId:null,   email:'hr@rolegate.test',       status:'Active'},
+  {id:'E003', name:'Marco Manager', dept:'Engineering',  title:'Engineering Manager',    managerId:null,   email:'manager@rolegate.test',  status:'Active'},
+  {id:'E004', name:'Emma Employee', dept:'Engineering',  title:'Software Engineer',      managerId:'E003', email:'employee@rolegate.test', status:'Active'},
+  {id:'E005', name:'Leo Locked',    dept:'Engineering',  title:'QA Engineer',            managerId:'E003', email:'locked@rolegate.test',   status:'Locked'},
+  {id:'E006', name:'Priya Patel',   dept:'Engineering',  title:'Frontend Developer',     managerId:'E003', email:'priya@rolegate.test',    status:'Active'},
+  {id:'E007', name:'Tom Chen',      dept:'Sales',        title:'Account Executive',      managerId:null,   email:'tom@rolegate.test',      status:'Active'}
+];
+
+const SEED_LEAVE = [
+  {
+    id:'LR-1001', empId:'E004', type:'Annual', from:'2024-03-10', to:'2024-03-14', days:5,
+    reason:'Family trip', status:'Pending Manager', created:'2024-03-01',
+    history:[
+      {time:'2024-03-01T09:12:00', actor:'Emma Employee', role:'Employee', from:null, to:'Pending Manager', note:'Submitted'}
+    ]
+  },
+  {
+    id:'LR-1002', empId:'E006', type:'Sick', from:'2024-03-05', to:'2024-03-06', days:2,
+    reason:'Flu', status:'Approved', created:'2024-03-04',
+    history:[
+      {time:'2024-03-04T08:05:00', actor:'Priya Patel', role:'Employee', from:null, to:'Pending Manager', note:'Submitted'},
+      {time:'2024-03-04T10:22:00', actor:'Marco Manager', role:'Manager', from:'Pending Manager', to:'Approved', note:'Approved (2 days)'}
+    ]
+  },
+  {
+    id:'LR-1003', empId:'E004', type:'Unpaid', from:'2024-04-01', to:'2024-04-10', days:10,
+    reason:'Personal matters', status:'Pending HR', created:'2024-03-15',
+    history:[
+      {time:'2024-03-15T11:40:00', actor:'Emma Employee', role:'Employee', from:null, to:'Pending Manager', note:'Submitted'},
+      {time:'2024-03-16T09:15:00', actor:'Marco Manager', role:'Manager', from:'Pending Manager', to:'Pending HR', note:'Approved (10 days, requires HR)'}
+    ]
+  },
+  {
+    id:'LR-1004', empId:'E006', type:'Annual', from:'2024-05-01', to:'2024-05-02', days:2,
+    reason:'Concert', status:'Rejected', created:'2024-04-20',
+    history:[
+      {time:'2024-04-20T14:00:00', actor:'Priya Patel', role:'Employee', from:null, to:'Pending Manager', note:'Submitted'},
+      {time:'2024-04-21T09:30:00', actor:'Marco Manager', role:'Manager', from:'Pending Manager', to:'Rejected', note:'Sprint release week'}
+    ]
+  }
+];
+
+const SCENARIOS = [
+  {id:'s1',  title:'Admin sees full directory',            steps:'Sign in as admin@rolegate.test → open Employees.', expected:'All 7 employees are listed.'},
+  {id:'s2',  title:'Employee sees only own record',        steps:'Sign in as employee@rolegate.test → open Employees.', expected:'Only Emma Employee is shown.'},
+  {id:'s3',  title:'Manager sees direct reports + self',   steps:'Sign in as manager@rolegate.test → open Employees.', expected:'Only Marco Manager, Emma, Leo and Priya are shown (4 records).'},
+  {id:'s4',  title:'Employee cannot create employee',      steps:'As Employee → Employees.', expected:'Create button is hidden; the create action is denied if attempted.'},
+  {id:'s5',  title:'HR can create/edit but not delete',    steps:'As HR Manager → Employees.', expected:'Create and Edit buttons are available; Delete is hidden.'},
+  {id:'s6',  title:'Admin can delete employee',            steps:'As Admin → Employees → Delete a record.', expected:'Confirmation dialog appears and the employee is removed.'},
+  {id:'s7',  title:'Locked user cannot sign in',           steps:'Sign in with locked@rolegate.test / Passw0rd!.', expected:'Error: account is locked; no session created.'},
+  {id:'s8',  title:'Employee submits short leave',         steps:'As Employee → Leave → submit a 2-day Annual leave.', expected:'Request appears with status Pending Manager; employee can cancel it.'},
+  {id:'s9',  title:'Manager approves short leave',         steps:'As Manager → Approvals → Approve the 2-day request.', expected:'Status becomes Approved (≤ 3 days does not need HR).'},
+  {id:'s10', title:'Manager approves long leave',          steps:'As Manager → Approvals → Approve a request longer than 3 days.', expected:'Status becomes Pending HR, not Approved.'},
+  {id:'s11', title:'HR approves pending HR request',       steps:'As HR Manager → Approvals → Approve the Pending HR request.', expected:'Status becomes Approved.'},
+  {id:'s12', title:'Manager rejects a request',            steps:'As Manager → Approvals → Reject a Pending Manager request.', expected:'Status becomes Rejected with a history entry.'},
+  {id:'s13', title:'Employee cancels pending request',     steps:'As Employee → Leave → Cancel a Pending Manager request.', expected:'Status becomes Cancelled; the cancel button disappears.'},
+  {id:'s14', title:'Employee cannot approve leave',        steps:'As Employee → Approvals.', expected:'Approvals inbox is empty; approving is denied if attempted.'},
+  {id:'s15', title:'HR cannot approve manager stage',      steps:'As HR Manager → Approvals.', expected:'Only Pending HR requests are shown; manager-stage requests are not visible here.'},
+  {id:'s16', title:'Manager cannot approve HR stage',      steps:'As Manager → Approvals.', expected:'Only Pending Manager requests are shown; HR-stage requests are not visible here.'},
+  {id:'s17', title:'Audit log is role-restricted',         steps:'View Audit Log as Admin, HR, Manager and Employee.', expected:'Admin and HR see events; Manager and Employee see an access-denied notice.'},
+  {id:'s18', title:'Leave form rejects end before start',  steps:'As Employee → Leave → set To earlier than From → Submit.', expected:'Validation error; no request is created.'}
+];
+
+/* =========================================================
+   STATE
+========================================================= */
+const state = {
+  users: DEMO_USERS.map(u => ({...u})),
+  session: null,
+  employees: SEED_EMPLOYEES.map(e => ({...e})),
+  leave: SEED_LEAVE.map(l => ({...l, history: l.history.map(h => ({...h}))})),
+  audit: [],
+  scenarioDone: {},
+  empSearch: '',
+  empDept: ''
+};
+
+/* =========================================================
+   AUDIT
+========================================================= */
+function audit(message, type = 'info'){
+  const entry = {
+    time: new Date().toISOString(),
+    actor: state.session ? state.session.name : 'Guest',
+    role: state.session ? state.session.role : '—',
+    message,
+    type
+  };
+  state.audit.unshift(entry);
+  while (state.audit.length > 60) state.audit.pop();
+  log(message, type);
+  renderAudit();
+}
+
+/* =========================================================
+   LOGIN
+========================================================= */
+function renderLogin(){
+  const el = document.getElementById('loginArea');
+
+  if (state.session){
+    el.innerHTML = `
+      <div class="box" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+        <div class="avatar">${escapeHtml(state.session.name.charAt(0))}</div>
+        <div style="min-width:0">
+          <strong>${escapeHtml(state.session.name)}</strong>
+          <div class="tiny">${escapeHtml(state.session.email)} · <span class="badge badge-${roleClass(state.session.role)}">${escapeHtml(state.session.role)}</span></div>
+        </div>
+        <button class="btn btn-secondary btn-sm" data-action="logout" style="margin-left:auto">Log out</button>
+      </div>
+    `;
+    return;
+  }
+
+  const quickButtons = DEMO_USERS.map(u => `
+    <button class="btn btn-secondary btn-sm" data-action="quickLogin" data-email="${escapeHtml(u.email)}">
+      ${escapeHtml(u.role)}${u.locked ? ' (locked)' : ''}
+    </button>
+  `).join('');
+
+  el.innerHTML = `
+    <form id="loginForm" class="box" novalidate>
+      <div class="grid-2">
+        <div class="field">
+          <label for="liEmail">Email</label>
+          <input id="liEmail" type="text" placeholder="admin@rolegate.test" autocomplete="off">
+          <p class="error" id="liEmailErr"></p>
+        </div>
+        <div class="field">
+          <label for="liPassword">Password</label>
+          <input id="liPassword" type="password" placeholder="Passw0rd!" autocomplete="off">
+          <p class="error" id="liPasswordErr"></p>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" type="submit">Sign in</button>
+      </div>
+      <div class="tiny" style="margin-top:14px;margin-bottom:6px"><strong>Quick sign-in (demo):</strong></div>
+      <div class="btn-row">${quickButtons}</div>
+    </form>
+  `;
+}
+
+function roleClass(role){
+  return role === 'Admin' ? 'admin' : role === 'HR Manager' ? 'hr' : role === 'Manager' ? 'manager' : 'employee';
+}
+
+function handleLogin(){
+  const email = document.getElementById('liEmail').value.trim().toLowerCase();
+  const pw = document.getElementById('liPassword').value;
+
+  const setErr = (id, msg) => {
+    document.getElementById(id + 'Err').textContent = msg || '';
+    document.getElementById(id).classList.toggle('invalid', !!msg);
+  };
+  setErr('liEmail', ''); setErr('liPassword', '');
+
+  if (!email){ setErr('liEmail', 'Email is required.'); return; }
+  if (!pw){ setErr('liPassword', 'Password is required.'); return; }
+
+  const user = state.users.find(u => u.email.toLowerCase() === email);
+  if (!user){ setErr('liEmail', 'No account found with this email.'); audit(`Login failed: unknown email ${email}`, 'error'); return; }
+  if (user.locked){ setErr('liEmail', 'This account is locked. Contact HR.'); audit(`Login blocked: ${email} is locked`, 'error'); return; }
+  if (user.password !== pw){ setErr('liPassword', 'Incorrect password.'); audit(`Login failed: wrong password for ${email}`, 'error'); return; }
+
+  state.session = user;
+  audit(`Signed in as ${email} (${user.role})`, 'ok');
+  renderAll();
+}
+
+function handleLogout(){
+  const email = state.session ? state.session.email : '';
+  state.session = null;
+  audit(`Signed out${email ? ' (' + email + ')' : ''}`, 'info');
+  renderAll();
+}
+
+/* =========================================================
+   VISIBILITY HELPERS
+========================================================= */
+function isDirectReport(empId){
+  if (!state.session) return false;
+  const emp = state.employees.find(e => e.id === empId);
+  return emp && emp.managerId === state.session.empId;
+}
+
+function visibleEmployees(){
+  if (!state.session) return [];
+  const r = state.session.role;
+  if (r === 'Admin' || r === 'HR Manager') return state.employees;
+  if (r === 'Manager') return state.employees.filter(e => e.managerId === state.session.empId || e.id === state.session.empId);
+  return state.employees.filter(e => e.id === state.session.empId);
+}
+
+function visibleLeave(){
+  if (!state.session) return [];
+  const r = state.session.role;
+  const empId = state.session.empId;
+  if (r === 'Admin' || r === 'HR Manager') return state.leave;
+  if (r === 'Manager'){
+    const teamIds = state.employees.filter(e => e.managerId === empId).map(e => e.id);
+    return state.leave.filter(l => l.empId === empId || teamIds.includes(l.empId));
+  }
+  return state.leave.filter(l => l.empId === empId);
+}
+
+function approvalInbox(){
+  if (!state.session) return [];
+  const r = state.session.role;
+  if (r === 'Manager') return state.leave.filter(l => l.status === 'Pending Manager' && isDirectReport(l.empId));
+  if (r === 'HR Manager') return state.leave.filter(l => l.status === 'Pending HR');
+  if (r === 'Admin') return state.leave.filter(l => l.status === 'Pending Manager' || l.status === 'Pending HR');
+  return [];
+}
+
+function empName(id){
+  const e = state.employees.find(x => x.id === id);
+  return e ? e.name : id;
+}
+
+/* =========================================================
+   DASHBOARD
+========================================================= */
+function renderDashboard(){
+  const el = document.getElementById('dashboardArea');
+  if (!state.session){
+    el.innerHTML = `<div class="notice">Sign in to see your dashboard. <a href="#login">Go to login →</a></div>`;
+    return;
+  }
+
+  const r = state.session.role;
+  const empCount = visibleEmployees().length;
+  const leaveVisible = visibleLeave();
+  const inbox = approvalInbox();
+  const own = state.leave.filter(l => l.empId === state.session.empId);
+
+  let stats;
+  if (r === 'Employee'){
+    stats = `
+      <div class="stat"><div class="label">My open requests</div><div class="value">${own.filter(l => l.status.startsWith('Pending')).length}</div><div class="sub">Pending approval</div></div>
+      <div class="stat"><div class="label">My approved</div><div class="value">${own.filter(l => l.status === 'Approved').length}</div><div class="sub">All time</div></div>
+      <div class="stat"><div class="label">Directory</div><div class="value">1</div><div class="sub">Own profile only</div></div>
+    `;
+  } else if (r === 'Manager'){
+    stats = `
+      <div class="stat"><div class="label">Team members</div><div class="value">${empCount}</div><div class="sub">Direct reports + self</div></div>
+      <div class="stat"><div class="label">Awaiting my approval</div><div class="value">${inbox.length}</div><div class="sub">Pending Manager stage</div></div>
+      <div class="stat"><div class="label">Team leave requests</div><div class="value">${leaveVisible.length}</div><div class="sub">Visible to me</div></div>
+    `;
+  } else if (r === 'HR Manager'){
+    stats = `
+      <div class="stat"><div class="label">Employees</div><div class="value">${state.employees.length}</div><div class="sub">All records</div></div>
+      <div class="stat"><div class="label">Awaiting HR approval</div><div class="value">${inbox.length}</div><div class="sub">Pending HR stage</div></div>
+      <div class="stat"><div class="label">All leave requests</div><div class="value">${state.leave.length}</div><div class="sub">All stages</div></div>
+    `;
+  } else {
+    stats = `
+      <div class="stat"><div class="label">Employees</div><div class="value">${state.employees.length}</div><div class="sub">All records</div></div>
+      <div class="stat"><div class="label">Approvals inbox</div><div class="value">${inbox.length}</div><div class="sub">Both stages</div></div>
+      <div class="stat"><div class="label">Audit events</div><div class="value">${state.audit.length}</div><div class="sub">Recorded</div></div>
+    `;
+  }
+
+  el.innerHTML = `<div class="grid-3">${stats}</div>`;
+}
+
+/* =========================================================
+   EMPLOYEES
+========================================================= */
+function renderEmployees(){
+  const el = document.getElementById('employeesArea');
+  if (!state.session){
+    el.innerHTML = `<div class="notice">Sign in to view employees. <a href="#login">Go to login →</a></div>`;
+    return;
+  }
+
+  const canCreate = can('employees.create');
+  const canEdit   = can('employees.edit');
+  const canDelete = can('employees.delete');
+
+  let list = visibleEmployees();
+
+  // Filter (only meaningful when a directory is visible)
+  if (state.session.role === 'Admin' || state.session.role === 'HR Manager'){
+    const q = state.empSearch.trim().toLowerCase();
+    if (q){
+      list = list.filter(e =>
+        e.name.toLowerCase().includes(q) ||
+        e.dept.toLowerCase().includes(q) ||
+        e.title.toLowerCase().includes(q) ||
+        e.email.toLowerCase().includes(q)
+      );
+    }
+    if (state.empDept){
+      list = list.filter(e => e.dept === state.empDept);
+    }
+  }
+
+  const toolbar = (state.session.role === 'Admin' || state.session.role === 'HR Manager') ? `
+    <div class="table-tools">
+      <input id="empSearchInput" type="text" placeholder="Search name, department, title…" value="${escapeHtml(state.empSearch)}">
+      <select id="empDeptSelect">
+        <option value="">All departments</option>
+        ${[...new Set(state.employees.map(e => e.dept))].sort().map(d =>
+          `<option value="${escapeHtml(d)}" ${state.empDept === d ? 'selected' : ''}>${escapeHtml(d)}</option>`
+        ).join('')}
+      </select>
+      ${canCreate ? `<button class="btn btn-primary" data-action="openCreateEmployee">+ Add employee</button>` : ''}
+    </div>
+  ` : `
+    <div class="tiny" style="margin-bottom:12px">
+      You are viewing ${list.length} record(s) based on your role (${escapeHtml(state.session.role)}).
+    </div>
+  `;
+
+  const rows = list.length ? list.map(e => {
+    const isSelf = e.id === state.session.empId;
+    const mgr = e.managerId ? empName(e.managerId) : '—';
+    return `
+      <div class="emp-row">
+        <div class="avatar">${escapeHtml(e.name.charAt(0))}</div>
+        <div class="emp-main">
+          <strong>${escapeHtml(e.name)}${isSelf ? ' <span class="tiny">(you)</span>' : ''}</strong>
+          <div class="meta">${escapeHtml(e.title)} · ${escapeHtml(e.dept)} · Reports to: ${escapeHtml(mgr)}</div>
+          <div class="meta">${escapeHtml(e.email)}</div>
+        </div>
+        <div class="emp-actions">
+          <span class="badge badge-${e.status === 'Active' ? 'active' : 'locked'}">${escapeHtml(e.status)}</span>
+          ${canEdit ? `<button class="btn btn-secondary btn-sm" data-action="editEmployee" data-id="${e.id}">Edit</button>` : ''}
+          ${canDelete ? `<button class="btn btn-danger btn-sm" data-action="deleteEmployee" data-id="${e.id}">Delete</button>` : ''}
+        </div>
+      </div>
+    `;
+  }).join('') : `<div class="empty"><span class="icon">👥</span><strong>No employees match your filters</strong></div>`;
+
+  el.innerHTML = toolbar + `<div>${rows}</div>`;
+
+  // Wire search/filter only if present
+  const si = document.getElementById('empSearchInput');
+  if (si) si.addEventListener('input', () => { state.empSearch = si.value; renderEmployees(); });
+  const ds = document.getElementById('empDeptSelect');
+  if (ds) ds.addEventListener('change', () => { state.empDept = ds.value; renderEmployees(); });
+}
+
+function openCreateEmployee(){
+  if (!can('employees.create')){
+    audit('Permission denied: employees.create', 'error');
+    toast('Permission denied: cannot create employees', 'error');
+    return;
+  }
+  openEmployeeForm(null);
+}
+
+function openEditEmployee(id){
+  if (!can('employees.edit')){
+    audit('Permission denied: employees.edit', 'error');
+    toast('Permission denied: cannot edit employees', 'error');
+    return;
+  }
+  const emp = state.employees.find(e => e.id === id);
+  if (!emp) return;
+  openEmployeeForm(emp);
+}
+
+function openEmployeeForm(emp){
+  const isEdit = !!emp;
+  const managerOptions = state.employees
+    .filter(e => e.id !== (emp ? emp.id : null))
+    .map(e => `<option value="${e.id}" ${emp && emp.managerId === e.id ? 'selected' : ''}>${escapeHtml(e.name)} — ${escapeHtml(e.title)}</option>`)
+    .join('');
+
+  openModal(`
+    <h3>${isEdit ? 'Edit employee' : 'Create employee'}</h3>
+    <form id="employeeForm" novalidate>
+      <input type="hidden" id="emId" value="${isEdit ? escapeHtml(emp.id) : ''}">
+      <div class="grid-2">
+        <div class="field">
+          <label for="emName">Full name</label>
+          <input id="emName" type="text" value="${isEdit ? escapeHtml(emp.name) : ''}" placeholder="Jane Doe">
+          <p class="error" id="emNameErr"></p>
+        </div>
+        <div class="field">
+          <label for="emEmail">Email</label>
+          <input id="emEmail" type="text" value="${isEdit ? escapeHtml(emp.email) : ''}" placeholder="jane@rolegate.test">
+          <p class="error" id="emEmailErr"></p>
+        </div>
+        <div class="field">
+          <label for="emDept">Department</label>
+          <input id="emDept" type="text" value="${isEdit ? escapeHtml(emp.dept) : ''}" placeholder="Engineering">
+          <p class="error" id="emDeptErr"></p>
+        </div>
+        <div class="field">
+          <label for="emTitle">Job title</label>
+          <input id="emTitle" type="text" value="${isEdit ? escapeHtml(emp.title) : ''}" placeholder="Software Engineer">
+          <p class="error" id="emTitleErr"></p>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="emManager">Reports to</label>
+          <select id="emManager">
+            <option value="">— None —</option>
+            ${managerOptions}
+          </select>
+        </div>
+        <div class="field">
+          <label for="emStatus">Status</label>
+          <select id="emStatus">
+            <option ${isEdit && emp.status === 'Active' ? 'selected' : ''}>Active</option>
+            <option ${isEdit && emp.status === 'Locked' ? 'selected' : ''}>Locked</option>
+          </select>
+        </div>
+      </div>
+      <div class="btn-row" style="margin-top:8px">
+        <button class="btn btn-primary" type="submit">${isEdit ? 'Save changes' : 'Create employee'}</button>
+        <button class="btn btn-secondary" type="button" data-action="closeModal">Cancel</button>
+      </div>
+    </form>
+  `);
+}
+
+function handleEmployeeForm(){
+  const id = document.getElementById('emId').value;
+  const isEdit = !!id;
+
+  if (!isEdit && !can('employees.create')){
+    audit('Permission denied: employees.create', 'error');
+    toast('Permission denied', 'error');
+    return;
+  }
+  if (isEdit && !can('employees.edit')){
+    audit('Permission denied: employees.edit', 'error');
+    toast('Permission denied', 'error');
+    return;
+  }
+
+  const name = document.getElementById('emName').value.trim();
+  const email = document.getElementById('emEmail').value.trim().toLowerCase();
+  const dept = document.getElementById('emDept').value.trim();
+  const title = document.getElementById('emTitle').value.trim();
+  const managerId = document.getElementById('emManager').value || null;
+  const status = document.getElementById('emStatus').value;
+
+  const setErr = (id, msg) => {
+    document.getElementById(id + 'Err').textContent = msg || '';
+    document.getElementById(id).classList.toggle('invalid', !!msg);
+  };
+  setErr('emName', ''); setErr('emEmail', ''); setErr('emDept', ''); setErr('emTitle', '');
+
+  let ok = true;
+  if (!name){ setErr('emName', 'Name is required.'); ok = false; }
+  if (!email){ setErr('emEmail', 'Email is required.'); ok = false; }
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ setErr('emEmail', 'Enter a valid email.'); ok = false; }
+  else if (state.employees.some(e => e.email.toLowerCase() === email && e.id !== id)){
+    setErr('emEmail', 'Email already exists.'); ok = false;
+  }
+  if (!dept){ setErr('emDept', 'Department is required.'); ok = false; }
+  if (!title){ setErr('emTitle', 'Job title is required.'); ok = false; }
+  if (!ok){ audit('Employee form validation failed', 'error'); return; }
+
+  if (isEdit){
+    const emp = state.employees.find(e => e.id === id);
+    if (!emp){ closeModal(); return; }
+    Object.assign(emp, {name, email, dept, title, managerId, status});
+    audit(`Employee updated: ${name} (${id})`, 'ok');
+    toast('Employee updated', 'ok');
+  } else {
+    const newId = 'E' + String(Math.max(0, ...state.employees.map(e => Number(e.id.slice(1)) || 0)) + 1).padStart(3, '0');
+    state.employees.push({id:newId, name, email, dept, title, managerId, status});
+    audit(`Employee created: ${name} (${newId})`, 'ok');
+    toast('Employee created', 'ok');
+  }
+
+  closeModal();
+  renderAll();
+}
+
+function confirmDeleteEmployee(id){
+  if (!can('employees.delete')){
+    audit('Permission denied: employees.delete', 'error');
+    toast('Permission denied: cannot delete employees', 'error');
+    return;
+  }
+  const emp = state.employees.find(e => e.id === id);
+  if (!emp) return;
+
+  openModal(`
+    <h3>Delete employee?</h3>
+    <p style="font-size:14px;color:#374151">
+      This will permanently remove <strong>${escapeHtml(emp.name)}</strong> (${escapeHtml(emp.id)}) from the directory.
+    </p>
+    <div class="btn-row" style="margin-top:16px">
+      <button class="btn btn-danger" data-action="confirmDeleteEmployee" data-id="${escapeHtml(emp.id)}">Delete</button>
+      <button class="btn btn-secondary" data-action="closeModal">Cancel</button>
+    </div>
+  `);
+}
+
+function doDeleteEmployee(id){
+  if (!can('employees.delete')){
+    audit('Permission denied: employees.delete', 'error');
+    toast('Permission denied', 'error');
+    return;
+  }
+  const emp = state.employees.find(e => e.id === id);
+  if (!emp) return;
+  state.employees = state.employees.filter(e => e.id !== id);
+  audit(`Employee deleted: ${emp.name} (${id})`, 'warn');
+  toast('Employee deleted', 'ok');
+  closeModal();
+  renderAll();
+}
+
+/* =========================================================
+   LEAVE
+========================================================= */
+function renderLeave(){
+  const el = document.getElementById('leaveArea');
+  if (!state.session){
+    el.innerHTML = `<div class="notice">Sign in to view leave requests. <a href="#login">Go to login →</a></div>`;
+    return;
+  }
+
+  const canSubmit = can('leave.submit');
+  const canCancel = can('leave.cancel');
+  const list = visibleLeave();
+
+  const formHtml = canSubmit ? `
+    <form id="leaveForm" class="box" style="margin-bottom:16px" novalidate>
+      <h3>Submit leave request</h3>
+      <div class="grid-2">
+        <div class="field">
+          <label for="lvType">Leave type</label>
+          <select id="lvType">
+            <option>Annual</option>
+            <option>Sick</option>
+            <option>Unpaid</option>
+            <option>Parental</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="lvReason">Reason (min 5 characters)</label>
+          <input id="lvReason" type="text" placeholder="Short reason…" autocomplete="off">
+          <p class="error" id="lvReasonErr"></p>
+        </div>
+        <div class="field">
+          <label for="lvFrom">From</label>
+          <input id="lvFrom" type="date" value="${todayISO()}">
+          <p class="error" id="lvFromErr"></p>
+        </div>
+        <div class="field">
+          <label for="lvTo">To</label>
+          <input id="lvTo" type="date" value="${todayISO()}">
+          <p class="error" id="lvToErr"></p>
+        </div>
+      </div>
+      <div class="tiny" style="margin-bottom:10px">
+        Requests longer than <strong>3 days</strong> need HR approval after manager approval. Max 30 days per request.
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" type="submit">Submit request</button>
+      </div>
+    </form>
+  ` : '';
+
+  const cards = list.length ? list.map(l => {
+    const emp = state.employees.find(e => e.id === l.empId);
+    const isOwner = l.empId === state.session.empId;
+    const canCancelThis = canCancel && isOwner && l.status === 'Pending Manager';
+    const statusClass = l.status.toLowerCase().replace(/\s+/g, '-');
+
+    return `
+      <div class="leave-card">
+        <div class="leave-head">
+          <div>
+            <div class="leave-title">${escapeHtml(l.id)} · ${escapeHtml(l.type)} — ${escapeHtml(empName(l.empId))}</div>
+            <div class="leave-meta">${fmtDate(l.from)} → ${fmtDate(l.to)} (${l.days} day${l.days === 1 ? '' : 's'}) · Submitted ${fmtDate(l.created)}</div>
+          </div>
+          <span class="status st-${statusClass}">${escapeHtml(l.status)}</span>
+        </div>
+        <div class="leave-body"><strong>Reason:</strong> ${escapeHtml(l.reason)}</div>
+        <div class="leave-actions">
+          <button class="btn btn-secondary btn-sm" data-action="viewLeave" data-id="${escapeHtml(l.id)}">View details</button>
+          ${canCancelThis ? `<button class="btn btn-danger btn-sm" data-action="cancelLeave" data-id="${escapeHtml(l.id)}">Cancel request</button>` : ''}
+        </div>
+      </div>
+    `;
+  }).join('') : `<div class="empty"><span class="icon">🗓️</span><strong>No leave requests to show</strong></div>`;
+
+  el.innerHTML = formHtml + cards;
+}
+
+function handleLeaveSubmit(){
+  if (!can('leave.submit')){
+    audit('Permission denied: leave.submit', 'error');
+    toast('Permission denied', 'error');
+    return;
+  }
+
+  const type = document.getElementById('lvType').value;
+  const from = document.getElementById('lvFrom').value;
+  const to = document.getElementById('lvTo').value;
+  const reason = document.getElementById('lvReason').value.trim();
+
+  const setErr = (id, msg) => {
+    const e = document.getElementById(id + 'Err');
+    const i = document.getElementById(id);
+    if (e) e.textContent = msg || '';
+    if (i) i.classList.toggle('invalid', !!msg);
+  };
+  setErr('lvFrom', ''); setErr('lvTo', ''); setErr('lvReason', '');
+
+  let ok = true;
+  if (!from){ setErr('lvFrom', 'Start date is required.'); ok = false; }
+  if (!to){ setErr('lvTo', 'End date is required.'); ok = false; }
+  if (from && to && new Date(to) < new Date(from)){
+    setErr('lvTo', 'End date cannot be before start date.');
+    ok = false;
+  }
+  if (!reason){ setErr('lvReason', 'Reason is required.'); ok = false; }
+  else if (reason.length < 5){ setErr('lvReason', 'Reason must be at least 5 characters.'); ok = false; }
+
+  if (!ok){
+    audit('Leave form validation failed', 'error');
+    return;
+  }
+
+  const days = daysBetween(from, to);
+  if (days > 30){
+    setErr('lvTo', `Request is ${days} days — maximum is 30 days per request.`);
+    audit('Leave rejected: exceeds 30-day limit', 'error');
+    return;
+  }
+
+  const nextNum = state.leave.reduce((m, l) => {
+    const n = Number((l.id.match(/\d+/) || [0])[0]);
+    return Math.max(m, n);
+  }, 1000) + 1;
+
+  const request = {
+    id: 'LR-' + nextNum,
+    empId: state.session.empId,
+    type, from, to, days, reason,
+    status: 'Pending Manager',
+    created: new Date().toISOString().slice(0,10),
+    history: [{
+      time: new Date().toISOString(),
+      actor: state.session.name,
+      role: state.session.role,
+      from: null,
+      to: 'Pending Manager',
+      note: 'Submitted'
+    }]
+  };
+
+  state.leave.unshift(request);
+  audit(`Leave submitted: ${request.id} (${days} day${days === 1 ? '' : 's'})`, 'ok');
+  toast(`Leave ${request.id} submitted — Pending Manager`, 'ok');
+  renderAll();
+}
+
+function cancelLeave(id){
+  const req = state.leave.find(l => l.id === id);
+  if (!req) return;
+  if (!can('leave.cancel') || req.empId !== state.session.empId){
+    audit('Permission denied: leave.cancel', 'error');
+    toast('You can only cancel your own pending requests', 'error');
+    return;
+  }
+  if (req.status !== 'Pending Manager'){
+    audit(`Cancel blocked: ${id} is ${req.status}`, 'error');
+    toast('Only Pending Manager requests can be cancelled', 'error');
+    return;
+  }
+
+  req.history.push({
+    time: new Date().toISOString(),
+    actor: state.session.name,
+    role: state.session.role,
+    from: req.status,
+    to: 'Cancelled',
+    note: 'Cancelled by owner'
+  });
+  req.status = 'Cancelled';
+  audit(`Leave cancelled: ${id}`, 'warn');
+  toast(`Leave ${id} cancelled`, 'ok');
+  renderAll();
+}
+
+/* =========================================================
+   APPROVALS
+========================================================= */
+function renderApprovals(){
+  const el = document.getElementById('approvalsArea');
+  if (!state.session){
+    el.innerHTML = `<div class="notice">Sign in to view approvals. <a href="#login">Go to login →</a></div>`;
+    return;
+  }
+
+  const inbox = approvalInbox();
+
+  if (!inbox.length){
+    const msg = state.session.role === 'Employee'
+      ? 'Employees cannot approve leave requests.'
+      : 'No requests are waiting for your decision.';
+    el.innerHTML = `<div class="empty"><span class="icon">✅</span><strong>${msg}</strong></div>`;
+    return;
+  }
+
+  el.innerHTML = inbox.map(l => {
+    const emp = state.employees.find(e => e.id === l.empId);
+    const statusClass = l.status.toLowerCase().replace(/\s+/g, '-');
+    const canApprove =
+      (l.status === 'Pending Manager' && can('leave.approveManager')) ||
+      (l.status === 'Pending HR' && can('leave.approveHR'));
+
+    return `
+      <div class="leave-card">
+        <div class="leave-head">
+          <div>
+            <div class="leave-title">${escapeHtml(l.id)} · ${escapeHtml(l.type)} — ${escapeHtml(emp ? emp.name : l.empId)}</div>
+            <div class="leave-meta">${escapeHtml(emp ? emp.title : '')} · ${fmtDate(l.from)} → ${fmtDate(l.to)} (${l.days} day${l.days === 1 ? '' : 's'})</div>
+          </div>
+          <span class="status st-${statusClass}">${escapeHtml(l.status)}</span>
+        </div>
+        <div class="leave-body"><strong>Reason:</strong> ${escapeHtml(l.reason)}</div>
+        <div class="leave-actions">
+          <button class="btn btn-secondary btn-sm" data-action="viewLeave" data-id="${escapeHtml(l.id)}">View details</button>
+          ${canApprove ? `
+            <button class="btn btn-ok btn-sm" data-action="approveLeave" data-id="${escapeHtml(l.id)}">Approve</button>
+            <button class="btn btn-danger btn-sm" data-action="rejectLeave" data-id="${escapeHtml(l.id)}">Reject</button>
+          ` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function approveLeave(id){
+  const req = state.leave.find(l => l.id === id);
+  if (!req) return;
+
+  const stage = req.status;
+  const allowed =
+    (stage === 'Pending Manager' && can('leave.approveManager')) ||
+    (stage === 'Pending HR' && can('leave.approveHR'));
+
+  if (!allowed){
+    audit(`Permission denied: approve ${id} at stage "${stage}" as ${state.session.role}`, 'error');
+    toast(`Permission denied: your role cannot approve at "${stage}"`, 'error');
+    return;
+  }
+
+  let newStatus;
+  let note;
+
+  if (stage === 'Pending Manager'){
+    if (req.days > 3){ newStatus = 'Pending HR'; note = `Approved (${req.days} days, requires HR)`; }
+    else { newStatus = 'Approved'; note = `Approved (${req.days} day${req.days === 1 ? '' : 's'})`; }
+  } else {
+    newStatus = 'Approved';
+    note = 'Approved by HR';
+  }
+
+  req.history.push({
+    time: new Date().toISOString(),
+    actor: state.session.name,
+    role: state.session.role,
+    from: stage,
+    to: newStatus,
+    note
+  });
+  req.status = newStatus;
+  audit(`Leave ${id}: ${stage} → ${newStatus} by ${state.session.role}`, 'ok');
+  toast(`Leave ${id} → ${newStatus}`, 'ok');
+  renderAll();
+}
+
+function rejectLeave(id){
+  const req = state.leave.find(l => l.id === id);
+  if (!req) return;
+
+  const stage = req.status;
+  const allowed =
+    (stage === 'Pending Manager' && can('leave.approveManager')) ||
+    (stage === 'Pending HR' && can('leave.approveHR'));
+
+  if (!allowed){
+    audit(`Permission denied: reject ${id} at stage "${stage}" as ${state.session.role}`, 'error');
+    toast('Permission denied', 'error');
+    return;
+  }
+
+  req.history.push({
+    time: new Date().toISOString(),
+    actor: state.session.name,
+    role: state.session.role,
+    from: stage,
+    to: 'Rejected',
+    note: `Rejected at ${stage}`
+  });
+  req.status = 'Rejected';
+  audit(`Leave ${id}: ${stage} → Rejected by ${state.session.role}`, 'warn');
+  toast(`Leave ${id} rejected`, 'warn');
+  renderAll();
+}
+
+/* =========================================================
+   LEAVE DETAIL MODAL
+========================================================= */
+function viewLeave(id){
+  const req = state.leave.find(l => l.id === id);
+  if (!req) return;
+
+  const emp = state.employees.find(e => e.id === req.empId);
+  const history = req.history.map(h => `
+    <div class="audit-item">
+      <div class="audit-time">${new Date(h.time).toLocaleString()}</div>
+      <div>
+        <span class="audit-tag at-info">${escapeHtml(h.role)}</span>
+        <strong>${escapeHtml(h.actor)}</strong> — ${escapeHtml(h.note)}
+        ${h.from ? `<div class="tiny">${escapeHtml(h.from)} → ${escapeHtml(h.to)}</div>` : ''}
+      </div>
+    </div>
+  `).join('');
+
+  openModal(`
+    <h3>${escapeHtml(req.id)} — ${escapeHtml(req.type)}</h3>
+    <div class="review-box" style="margin-bottom:12px">
+      <div class="label">Employee</div>
+      <div class="val">${escapeHtml(emp ? emp.name : req.empId)} · ${escapeHtml(emp ? emp.title : '')}</div>
+      <div class="label">Dates</div>
+      <div class="val">${fmtDate(req.from)} → ${fmtDate(req.to)} (${req.days} day${req.days === 1 ? '' : 's'})</div>
+      <div class="label">Reason</div>
+      <div class="val">${escapeHtml(req.reason)}</div>
+      <div class="label">Current status</div>
+      <div class="val"><span class="status st-${req.status.toLowerCase().replace(/\s+/g,'-')}">${escapeHtml(req.status)}</span></div>
+    </div>
+    <div class="review-box">
+      <div class="label">History</div>
+      ${history}
+    </div>
+    <div class="btn-row" style="margin-top:14px">
+      <button class="btn btn-secondary" data-action="closeModal">Close</button>
+    </div>
+  `);
+}
+
+/* =========================================================
+   PERMISSION MATRIX
+========================================================= */
+function renderMatrix(){
+  const el = document.getElementById('matrixArea');
+  const currentRole = state.session ? state.session.role : null;
+
+  const header = ROLES.map(r =>
+    `<th class="role-col ${r === currentRole ? 'current-col' : ''}">${escapeHtml(r)}</th>`
+  ).join('');
+
+  const rows = ACTIONS.map(a => {
+    const cells = ROLES.map(r => {
+      const allowed = (PERMISSIONS[r] || []).includes(a.key);
+      return `<td class="${allowed ? 'allow' : 'deny'} ${r === currentRole ? 'current-col' : ''}">${allowed ? '✓' : '—'}</td>`;
+    }).join('');
+    return `<tr><td>${escapeHtml(a.label)}</td>${cells}</tr>`;
+  }).join('');
+
+  el.innerHTML = `
+    <div class="matrix">
+      <table>
+        <thead>
+          <tr><th>Action</th>${header}</tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+    <div class="tiny" style="margin-top:10px">
+      ${currentRole
+        ? `Your current role is <strong>${escapeHtml(currentRole)}</strong>.`
+        : 'Sign in to highlight your role column.'}
+    </div>
+  `;
+}
+
+/* =========================================================
+   WORKFLOW REFERENCE
+========================================================= */
+function renderWorkflow(){
+  const el = document.getElementById('workflowArea');
+
+  const transitions = [
+    {from:'—',                action:'Submit request',         role:'Employee',    to:'Pending Manager'},
+    {from:'Pending Manager',  action:'Approve (≤ 3 days)',     role:'Manager',     to:'Approved'},
+    {from:'Pending Manager',  action:'Approve (> 3 days)',     role:'Manager',     to:'Pending HR'},
+    {from:'Pending Manager',  action:'Reject',                 role:'Manager',     to:'Rejected'},
+    {from:'Pending Manager',  action:'Cancel',                 role:'Owner',       to:'Cancelled'},
+    {from:'Pending HR',       action:'Approve',                role:'HR Manager',  to:'Approved'},
+    {from:'Pending HR',       action:'Reject',                 role:'HR Manager',  to:'Rejected'},
+    {from:'Approved',         action:'—',                      role:'—',           to:'Terminal'},
+    {from:'Rejected',         action:'—',                      role:'—',           to:'Terminal'},
+    {from:'Cancelled',        action:'—',                      role:'—',           to:'Terminal'}
+  ];
+
+  const rows = transitions.map(t => `
+    <tr>
+      <td>${t.from === '—' ? '—' : `<span class="status st-${t.from.toLowerCase().replace(/\s+/g,'-')}">${escapeHtml(t.from)}</span>`}</td>
+      <td>${escapeHtml(t.action)}</td>
+      <td>${escapeHtml(t.role)}</td>
+      <td>${t.to === 'Terminal' ? 'Terminal' : `<span class="status st-${t.to.toLowerCase().replace(/\s+/g,'-')}">${escapeHtml(t.to)}</span>`}</td>
+    </tr>
+  `).join('');
+
+  el.innerHTML = `
+    <div class="flow" style="margin-bottom:16px">
+      <span class="state pending-manager">Pending Manager</span>
+      <span class="arrow">→</span>
+      <span class="state pending-hr">Pending HR</span>
+      <span class="arrow">→</span>
+      <span class="state approved">Approved</span>
+      <span class="arrow">|</span>
+      <span class="state rejected">Rejected</span>
+      <span class="arrow">|</span>
+      <span class="state cancelled">Cancelled</span>
+    </div>
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr><th>From</th><th>Action</th><th>Role</th><th>To</th></tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+  `;
+}
+
+/* =========================================================
+   AUDIT LOG
+========================================================= */
+function renderAudit(){
+  const el = document.getElementById('auditArea');
+  if (!state.session){
+    el.innerHTML = `<div class="notice">Sign in to view the audit log. <a href="#login">Go to login →</a></div>`;
+    return;
+  }
+
+  if (!can('audit.view')){
+    el.innerHTML = `<div class="denied">Access denied — your role (${escapeHtml(state.session.role)}) does not have permission to view the audit log.</div>`;
+    return;
+  }
+
+  if (!state.audit.length){
+    el.innerHTML = `<div class="empty"><span class="icon">📋</span><strong>No audit events yet</strong></div>`;
+    return;
+  }
+
+  el.innerHTML = state.audit.slice(0, 25).map(a => {
+    const tagClass = a.type === 'ok' ? 'at-ok' : a.type === 'error' ? 'at-deny' : a.type === 'warn' ? 'at-warn' : 'at-info';
+    return `
+      <div class="audit-item">
+        <div class="audit-time">${new Date(a.time).toLocaleTimeString()}</div>
+        <div>
+          <span class="audit-tag ${tagClass}">${escapeHtml(a.role)}</span>
+          <strong>${escapeHtml(a.actor)}</strong> — ${escapeHtml(a.message)}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+/* =========================================================
+   SCENARIOS
+========================================================= */
+function renderScenarios(){
+  const el = document.getElementById('scenarioArea');
+  el.innerHTML = SCENARIOS.map(s => {
+    const done = !!state.scenarioDone[s.id];
+    return `
+      <label class="scenario ${done ? 'done' : ''}" for="sc-${s.id}">
+        <input type="checkbox" id="sc-${s.id}" data-action="toggleScenario" data-id="${s.id}" ${done ? 'checked' : ''}>
+        <div>
+          <div class="s-title">${escapeHtml(s.title)}</div>
+          <div class="s-body"><b>Steps:</b> ${escapeHtml(s.steps)}</div>
+          <div class="s-body"><b>Expected:</b> ${escapeHtml(s.expected)}</div>
+        </div>
+      </label>
+    `;
+  }).join('');
+
+  const doneCount = SCENARIOS.filter(s => state.scenarioDone[s.id]).length;
+  document.getElementById('scenarioProgress').textContent = `${doneCount} / ${SCENARIOS.length}`;
+}
+
+/* =========================================================
+   HEADER
+========================================================= */
+function renderHeader(){
+  const si = document.getElementById('sessionInfo');
+  const rp = document.getElementById('rolePill');
+  if (state.session){
+    si.textContent = `Signed in as ${state.session.name}`;
+    rp.style.display = 'inline-block';
+    rp.textContent = state.session.role;
+  } else {
+    si.textContent = 'Not signed in';
+    rp.style.display = 'none';
+  }
+}
+
+/* =========================================================
+   MASTER RENDER
+========================================================= */
+function renderAll(){
+  renderHeader();
+  renderLogin();
+  renderDashboard();
+  renderEmployees();
+  renderLeave();
+  renderApprovals();
+  renderMatrix();
+  renderWorkflow();
+  renderAudit();
+  renderScenarios();
+}
+
+/* =========================================================
+   MODAL
+========================================================= */
+const modalBackdrop = document.getElementById('modalBackdrop');
+const modalBox = document.getElementById('modalBox');
+
+function openModal(html){
+  modalBox.innerHTML = `<button class="close-x" data-action="closeModal" aria-label="Close">×</button>` + html;
+  modalBackdrop.classList.add('open');
+}
+function closeModal(){
+  modalBackdrop.classList.remove('open');
+  modalBox.innerHTML = '';
+}
+modalBackdrop.addEventListener('click', e => {
+  if (e.target === modalBackdrop) closeModal();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && modalBackdrop.classList.contains('open')) closeModal();
+});
+
+/* =========================================================
+   EVENT DELEGATION
+========================================================= */
+document.addEventListener('submit', e => {
+  const id = e.target.id;
+  if (id === 'loginForm'){ e.preventDefault(); handleLogin(); }
+  if (id === 'employeeForm'){ e.preventDefault(); handleEmployeeForm(); }
+  if (id === 'leaveForm'){ e.preventDefault(); handleLeaveSubmit(); }
+});
+
+document.addEventListener('click', e => {
+  const btn = e.target.closest('[data-action]');
+  if (!btn) return;
+  const action = btn.dataset.action;
+  const id = btn.dataset.id;
+
+  switch(action){
+    case 'logout': handleLogout(); break;
+
+    case 'quickLogin': {
+      const email = btn.dataset.email;
+      document.getElementById('liEmail').value = email;
+      document.getElementById('liPassword').value = 'Passw0rd!';
+      handleLogin();
+      break;
+    }
+
+    case 'openCreateEmployee': openCreateEmployee(); break;
+    case 'editEmployee': openEditEmployee(id); break;
+    case 'deleteEmployee': confirmDeleteEmployee(id); break;
+    case 'confirmDeleteEmployee': doDeleteEmployee(id); break;
+
+    case 'viewLeave': viewLeave(id); break;
+    case 'cancelLeave': cancelLeave(id); break;
+    case 'approveLeave': approveLeave(id); break;
+    case 'rejectLeave': rejectLeave(id); break;
+
+    case 'closeModal': closeModal(); break;
+
+    case 'toggleScenario':
+      state.scenarioDone[id] = btn.checked;
+      renderScenarios();
+      log(`Scenario ${id} marked ${btn.checked ? 'done' : 'not done'}`);
+      break;
+
+    case 'resetDemo': resetDemo(); break;
+  }
+});
+
+/* =========================================================
+   RESET
+========================================================= */
+function resetDemo(){
+  state.session = null;
+  state.employees = SEED_EMPLOYEES.map(e => ({...e}));
+  state.leave = SEED_LEAVE.map(l => ({...l, history: l.history.map(h => ({...h}))}));
+  state.audit = [];
+  state.scenarioDone = {};
+  state.empSearch = '';
+  state.empDept = '';
+  closeModal();
+  log('Demo reset — all state cleared', 'warn');
+  renderAll();
+}
+
+/* =========================================================
+   INIT
+========================================================= */
+renderAll();
+log('RoleGate HR Demo loaded — sign in with a demo account to begin', 'ok');
+</script>
+</body>
+</html>

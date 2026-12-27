@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BankCore TestLab — Banking Domain Testing Demo</title>
+<style>
+  :root{
+    --bg:#f1f5f9; --card:#fff; --ink:#0f172a; --muted:#64748b;
+    --brand:#1e40af; --brand-dark:#1e3a8a; --brand-soft:#dbeafe;
+    --ok:#059669; --warn:#d97706; --err:#dc2626;
+    --line:#e2e8f0; --radius:14px;
+    --shadow:0 1px 2px rgba(15,23,42,.06), 0 8px 24px rgba(15,23,42,.07);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;padding-bottom:140px;line-height:1.5;color:var(--ink);background:var(--bg);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  header{background:linear-gradient(135deg,#1e3a8a,#1e40af);color:#fff;padding:24px 20px}
+  header .wrap{max-width:1100px;margin:0 auto;display:flex;gap:16px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+  header h1{margin:0 0 4px;font-size:clamp(22px,4vw,30px)}
+  header p{margin:0;opacity:.92;font-size:14px}
+  .header-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .session-info{font-size:12px;opacity:.95;font-weight:600}
+  .pill{background:#fff;color:var(--brand-dark);font-weight:700;font-size:12px;padding:6px 12px;border-radius:999px}
+
+  nav{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line)}
+  nav .wrap{max-width:1100px;margin:0 auto;display:flex;gap:6px;overflow-x:auto;padding:8px 12px}
+  nav a{text-decoration:none;color:var(--muted);font-size:13px;font-weight:600;padding:6px 10px;border-radius:8px;white-space:nowrap}
+  nav a:hover{background:var(--brand-soft);color:var(--brand-dark)}
+
+  main{max-width:1100px;margin:0 auto;padding:20px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-bottom:20px;box-shadow:var(--shadow);scroll-margin-top:64px}
+  .card h2{margin:0 0 4px;font-size:18px;display:flex;align-items:center;gap:8px}
+  .card h2 .num{background:var(--brand-soft);color:var(--brand-dark);font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px}
+  .card h3{margin:0 0 10px;font-size:15px}
+  .hint{margin:0 0 16px;color:var(--muted);font-size:13px}
+
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  @media(max-width:820px){.grid-3{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:720px){.grid-2,.grid-3{grid-template-columns:1fr}}
+
+  .box{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:16px}
+
+  .field{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
+  .field label{font-size:13px;font-weight:600;color:#334155}
+  .field input,.field select{padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px;font-family:inherit;background:#fff;color:var(--ink);width:100%}
+  .field input:focus,.field select:focus{outline:2px solid #bfdbfe;border-color:var(--brand)}
+  .field input.invalid{border-color:var(--err);background:#fef2f2}
+  .error{color:var(--err);font-size:12px;min-height:16px;margin:0}
+  .tiny{font-size:12px;color:var(--muted)}
+  .notice{background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:12px 14px;font-size:14px;color:#1e3a8a}
+  .notice a{color:var(--brand-dark);font-weight:700}
+
+  .btn{font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;padding:10px 16px;border-radius:10px;border:1px solid transparent;transition:background .15s,transform .06s,opacity .15s;text-decoration:none;display:inline-block}
+  .btn:active{transform:translateY(1px)}
+  .btn-primary{background:var(--brand);color:#fff}
+  .btn-primary:hover{background:var(--brand-dark)}
+  .btn-secondary{background:#fff;border-color:var(--line);color:#334155}
+  .btn-secondary:hover{background:#f8fafc}
+  .btn-danger{background:#fff;border-color:#fecaca;color:var(--err)}
+  .btn-danger:hover{background:#fef2f2}
+  .btn-sm{padding:6px 10px;font-size:13px;border-radius:8px}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .btn-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+  /* Account cards */
+  .acct{background:linear-gradient(135deg,#1e3a8a,#1e40af);color:#fff;border-radius:14px;padding:18px;position:relative;overflow:hidden}
+  .acct.savings{background:linear-gradient(135deg,#0f766e,#115e59)}
+  .acct .acct-type{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;opacity:.85}
+  .acct .acct-num{font-family:ui-monospace,Menlo,monospace;font-size:13px;opacity:.85;margin-top:2px}
+  .acct .acct-bal{font-size:28px;font-weight:800;margin-top:14px;letter-spacing:-.01em}
+  .acct .acct-sub{font-size:12px;opacity:.85;margin-top:2px}
+  .acct .acct-actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+  .acct .acct-actions .btn{background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.3);padding:6px 10px;font-size:12px;border-radius:8px}
+  .acct .acct-actions .btn:hover{background:rgba(255,255,255,.3)}
+
+  /* Transaction table */
+  .table-tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .table-tools input,.table-tools select{padding:9px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px;font-family:inherit;background:#fff}
+  .table-tools input{flex:1;min-width:180px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  thead th{text-align:left;padding:10px 12px;background:#f8fafc;border-bottom:2px solid var(--line);cursor:pointer;user-select:none;white-space:nowrap;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#475569}
+  thead th:hover{background:#eff6ff}
+  tbody td{padding:10px 12px;border-bottom:1px solid var(--line)}
+  tbody tr:hover{background:#f8fafc}
+  .amt-credit{color:var(--ok);font-weight:700}
+  .amt-debit{color:var(--err);font-weight:700}
+  .txn-type{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700}
+  .tt-transfer{background:#dbeafe;color:#1e40af}
+  .tt-deposit{background:#dcfce7;color:#15803d}
+  .tt-withdrawal{background:#fee2e2;color:#b91c1c}
+  .tt-bill{background:#fef3c7;color:#b45309}
+  .tt-interest{background:#ede9fe;color:#6d28d9}
+  .tt-fee{background:#fae8ff;color:#a21caf}
+
+  /* Beneficiaries & bills */
+  .list{list-style:none;margin:12px 0 0;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .list li{padding:10px 12px;font-size:14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+  .list li:last-child{border-bottom:none}
+  .list .meta{color:var(--muted);font-size:12px}
+  .list .amount{font-weight:800}
+
+  .empty{text-align:center;padding:30px 16px;color:var(--muted);font-size:14px;border:1px dashed var(--line);border-radius:12px}
+  .empty .icon{font-size:32px;display:block;margin-bottom:8px;opacity:.5}
+
+  .summary{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:14px}
+  .srow{display:flex;justify-content:space-between;font-size:14px;padding:5px 0;color:#334155}
+  .srow.total{font-weight:800;font-size:16px;color:var(--ink);border-top:1px solid var(--line);margin-top:8px;padding-top:10px}
+  .srow .neg{color:var(--ok);font-weight:700}
+  .srow .pos{color:var(--err);font-weight:700}
+
+  .step-tag{display:inline-block;background:var(--brand-soft);color:var(--brand-dark);font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;margin-bottom:8px}
+
+  .review-box{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:14px;font-size:14px}
+  .review-box .label{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+  .review-box .val{margin:2px 0 10px;color:#334155}
+
+  .confirm{background:#f0fdf4;border:1px solid #86efac;border-radius:14px;padding:20px;text-align:center}
+  .confirm .tick{width:52px;height:52px;border-radius:50%;background:#22c55e;color:#fff;font-size:26px;display:flex;align-items:center;justify-content:center;margin:0 auto 10px}
+  .confirm h3{margin:0 0 4px;font-size:18px;color:#15803d}
+  .confirm .ref{font-family:ui-monospace,Menlo,monospace;font-weight:800;font-size:15px;color:#166534;background:#dcfce7;display:inline-block;padding:4px 12px;border-radius:8px;margin:6px 0}
+
+  .scenario{display:flex;gap:12px;padding:12px;border:1px solid var(--line);border-radius:12px;margin-bottom:10px;background:#fff}
+  .scenario input[type=checkbox]{width:18px;height:18px;accent-color:var(--brand);cursor:pointer;margin-top:2px;flex-shrink:0}
+  .scenario .s-title{font-weight:700;font-size:14px;cursor:pointer}
+  .scenario .s-body{font-size:13px;color:var(--muted);margin-top:4px}
+  .scenario .s-body b{color:#334155}
+  .scenario.done{background:#f0fdf4;border-color:#86efac}
+  .scenario.done .s-title{text-decoration:line-through;color:#15803d}
+
+  .metrics{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .metric{background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:8px 12px;font-size:12px;color:#1e40af}
+  .metric b{display:block;font-size:16px;color:#1e3a8a}
+
+  #logPanel{position:fixed;right:16px;bottom:16px;width:min(360px,calc(100vw - 32px));max-height:55vh;background:#0f172a;color:#e2e8f0;border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.35);display:flex;flex-direction:column;z-index:70;font-size:12px;overflow:hidden}
+  #logPanel .log-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:#1e293b;font-weight:700;font-size:12px}
+  #logPanel .log-head button{background:none;border:none;color:#94a3b8;cursor:pointer;font-size:12px;font-family:inherit}
+  #logPanel .log-head button:hover{color:#fff}
+  #logList{list-style:none;margin:0;padding:8px;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+  #logList li{padding:4px 6px;border-radius:6px;background:#1e293b;line-height:1.4;word-break:break-word;color:#cbd5e1}
+  #logList li .t{color:#64748b;margin-right:6px}
+  #logList li.log-ok{color:#86efac}
+  #logList li.log-error{color:#fca5a5}
+  #logList li.log-warn{color:#fcd34d}
+  #logPanel.collapsed #logList{display:none}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div>
+      <h1>BankCore TestLab</h1>
+      <p>Banking domain testing demo — accounts, transfers, bills and transaction history.</p>
+    </div>
+    <div class="header-actions">
+      <span class="session-info" id="sessionInfo">Not signed in</span>
+      <span class="pill" id="dailyPill">Daily: $0 / $10,000</span>
+      <button class="btn btn-secondary btn-sm" data-action="resetDemo">Reset demo</button>
+    </div>
+  </div>
+</header>
+
+<nav>
+  <div class="wrap">
+    <a href="#login">Login</a>
+    <a href="#accounts">Accounts</a>
+    <a href="#transfer">Transfer</a>
+    <a href="#bills">Bill Pay</a>
+    <a href="#deposit">Deposit / Withdraw</a>
+    <a href="#history">Transactions</a>
+    <a href="#beneficiaries">Beneficiaries</a>
+    <a href="#interest">Interest</a>
+    <a href="#scenarios">Test Scenarios</a>
+  </div>
+</nav>
+
+<main>
+
+  <!-- 01 LOGIN -->
+  <section class="card" id="login">
+    <h2><span class="num">01</span> Online Banking Login</h2>
+    <p class="hint">
+      Demo accounts: <code>alice@bankcore.test</code> / <code>Passw0rd!</code> (active) ·
+      <code>locked@bankcore.test</code> / <code>Passw0rd!</code> (locked).
+    </p>
+    <div id="loginArea"></div>
+  </section>
+
+  <!-- 02 ACCOUNTS -->
+  <section class="card" id="accounts">
+    <h2><span class="num">02</span> Accounts Overview</h2>
+    <p class="hint">Balances, available funds (including overdraft) and quick actions.</p>
+    <div id="accountsArea"></div>
+  </section>
+
+  <!-- 03 TRANSFER -->
+  <section class="card" id="transfer">
+    <h2><span class="num">03</span> Transfer Funds</h2>
+    <p class="hint">Transfer between your accounts or to a beneficiary. Daily limit: $10,000. Savings cannot be overdrawn; Checking allows up to $500 overdraft with a $35 fee.</p>
+    <div id="transferArea"></div>
+  </section>
+
+  <!-- 04 BILL PAY -->
+  <section class="card" id="bills">
+    <h2><span class="num">04</span> Bill Pay</h2>
+    <p class="hint">Pay a scheduled bill from your Checking account. Bills are deducted immediately and marked Paid.</p>
+    <div id="billsArea"></div>
+  </section>
+
+  <!-- 05 DEPOSIT / WITHDRAW -->
+  <section class="card" id="deposit">
+    <h2><span class="num">05</span> Deposit / Withdraw</h2>
+    <p class="hint">Deposit limits: $25,000 per transaction. Withdrawal daily limit: $2,000.</p>
+    <div id="depositArea"></div>
+  </section>
+
+  <!-- 06 TRANSACTIONS -->
+  <section class="card" id="history">
+    <h2><span class="num">06</span> Transaction History</h2>
+    <p class="hint">Filter by account, type or search text. Click a header to sort.</p>
+    <div class="table-tools">
+      <input id="txnSearch" type="text" placeholder="Search description…" autocomplete="off">
+      <select id="txnAccountFilter">
+        <option value="">All accounts</option>
+      </select>
+      <select id="txnTypeFilter">
+        <option value="">All types</option>
+        <option value="transfer">Transfer</option>
+        <option value="deposit">Deposit</option>
+        <option value="withdrawal">Withdrawal</option>
+        <option value="bill">Bill</option>
+        <option value="interest">Interest</option>
+        <option value="fee">Fee</option>
+      </select>
+    </div>
+    <div style="overflow-x:auto">
+      <table id="txnTable">
+        <thead>
+          <tr>
+            <th data-sort="date">Date ↕</th>
+            <th data-sort="type">Type ↕</th>
+            <th data-sort="description">Description ↕</th>
+            <th data-sort="account">Account ↕</th>
+            <th data-sort="amount" style="text-align:right">Amount ↕</th>
+            <th data-sort="balanceAfter" style="text-align:right">Balance ↕</th>
+          </tr>
+        </thead>
+        <tbody id="txnTbody"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="txnEmpty" style="display:none">
+      <span class="icon">🧾</span>
+      <strong>No transactions match your filters</strong>
+    </div>
+  </section>
+
+  <!-- 07 BENEFICIARIES -->
+  <section class="card" id="beneficiaries">
+    <h2><span class="num">07</span> Beneficiaries</h2>
+    <p class="hint">Manage saved payees for transfers and bill pay.</p>
+    <div id="beneficiariesArea"></div>
+  </section>
+
+  <!-- 08 INTEREST -->
+  <section class="card" id="interest">
+    <h2><span class="num">08</span> Savings Interest Calculator</h2>
+    <p class="hint">Savings APY: 2.50%. Estimate monthly and annual interest on your savings balance.</p>
+    <div id="interestArea"></div>
+  </section>
+
+  <!-- 09 SCENARIOS -->
+  <section class="card" id="scenarios">
+    <h2><span class="num">09</span> Banking Test Scenarios</h2>
+    <p class="hint">Work through each scenario and tick it off once you’ve verified the expected result.</p>
+    <div id="scenarioArea"></div>
+    <div class="box" style="margin-top:14px">
+      Completed: <strong id="scenarioProgress">0 / 0</strong>
+    </div>
+  </section>
+
+</main>
+
+<!-- TEST LOG -->
+<aside id="logPanel">
+  <div class="log-head">
+    <span>Test Log</span>
+    <span>
+      <button id="logClear" type="button">Clear</button>
+      <button id="logToggle" type="button">Collapse</button>
+    </span>
+  </div>
+  <ul id="logList"></ul>
+</aside>
+
+<script>
+/* =========================================================
+   HELPERS
+========================================================= */
+const $ = s => document.querySelector(s);
+const logList = document.getElementById('logList');
+const logPanel = document.getElementById('logPanel');
+const fmt = n => new Intl.NumberFormat('en-US', {style:'currency', currency:'USD'}).format(n);
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function log(msg, type = 'info'){
+  const li = document.createElement('li');
+  li.className = 'log-' + type;
+  const time = new Date().toLocaleTimeString([], {hour12:false});
+  li.innerHTML = `<span class="t">${time}</span>${escapeHtml(msg)}`;
+  logList.prepend(li);
+  while (logList.children.length > 90) logList.lastElementChild.remove();
+}
+document.getElementById('logClear').onclick = () => { logList.innerHTML = ''; };
+document.getElementById('logToggle').onclick = () => {
+  logPanel.classList.toggle('collapsed');
+  document.getElementById('logToggle').textContent =
+    logPanel.classList.contains('collapsed') ? 'Expand' : 'Collapse';
+};
+
+const DAILY_TRANSFER_LIMIT = 10000;
+const DAILY_WITHDRAW_LIMIT = 2000;
+const OVERDRAFT_LIMIT = 500;
+const OVERDRAFT_FEE = 35;
+const SAVINGS_APY = 0.025;
+
+/* =========================================================
+   DATA
+========================================================= */
+const DEMO_USERS = [
+  {email:'alice@bankcore.test', password:'Passw0rd!', name:'Alice Johnson', locked:false},
+  {email:'locked@bankcore.test', password:'Passw0rd!', name:'Locked User', locked:true}
+];
+
+const BANK_DATA = {
+  'alice@bankcore.test': {
+    accounts: [
+      {id:'acc-1', type:'Checking', number:'**** 1001', balance:2450.00},
+      {id:'acc-2', type:'Savings',  number:'**** 1002', balance:15000.00}
+    ],
+    beneficiaries: [
+      {id:'ben-1', name:'Bob Smith',  bank:'Chase',        account:'**** 8842'},
+      {id:'ben-2', name:'Carol Diaz', bank:'Bank of America', account:'**** 5517'}
+    ],
+    bills: [
+      {id:'bill-1', payee:'City Power & Light', amount:142.30, dueDate:'2024-02-15', status:'Scheduled'},
+      {id:'bill-2', payee:'Metro Water',        amount:58.75,  dueDate:'2024-02-20', status:'Scheduled'},
+      {id:'bill-3', payee:'FastNet Internet',   amount:79.99,  dueDate:'2024-02-25', status:'Scheduled'}
+    ],
+    transactions: [
+      {id:'tx-1', date:'2024-01-15T09:30:00', type:'deposit',   description:'ACME Corp Payroll',       accountId:'acc-1', amount:3200.00,  balanceAfter:3870.00},
+      {id:'tx-2', date:'2024-01-16T12:10:00', type:'withdrawal',description:'FreshMart Grocery',       accountId:'acc-1', amount:-85.42,   balanceAfter:3784.58},
+      {id:'tx-3', date:'2024-01-18T10:05:00', type:'transfer',  description:'Transfer to Savings **** 1002', accountId:'acc-1', amount:-500.00, balanceAfter:3284.58},
+      {id:'tx-4', date:'2024-01-18T10:05:00', type:'transfer',  description:'Transfer from Checking **** 1001', accountId:'acc-2', amount:500.00, balanceAfter:15000.00},
+      {id:'tx-5', date:'2024-01-20T08:45:00', type:'bill',      description:'City Power & Light',      accountId:'acc-1', amount:-142.30,  balanceAfter:3142.28},
+      {id:'tx-6', date:'2024-01-22T07:55:00', type:'withdrawal',description:'Bean There Coffee',       accountId:'acc-1', amount:-5.75,    balanceAfter:3136.53},
+      {id:'tx-7', date:'2024-01-25T14:20:00', type:'deposit',   description:'FreshMart Refund',        accountId:'acc-1', amount:23.50,    balanceAfter:3160.03},
+      {id:'tx-8', date:'2024-01-31T23:59:00', type:'interest',  description:'Monthly interest',        accountId:'acc-2', amount:31.25,    balanceAfter:15031.25}
+    ]
+  }
+};
+
+const SCENARIOS = [
+  {id:'s1',  title:'Sign in with valid credentials',       steps:'Login with alice@bankcore.test / Passw0rd!.', expected:'Accounts overview is shown; balances are visible.'},
+  {id:'s2',  title:'Locked account cannot sign in',        steps:'Login with locked@bankcore.test / Passw0rd!.', expected:'Error: account is locked; no session created.'},
+  {id:'s3',  title:'Wrong password is rejected',           steps:'Login with alice@bankcore.test / wrong.', expected:'Error: incorrect password.'},
+  {id:'s4',  title:'Transfer between own accounts',        steps:'Transfer $100 from Checking to Savings.', expected:'Checking −$100, Savings +$100; two transactions recorded.'},
+  {id:'s5',  title:'Transfer to beneficiary',              steps:'Transfer $250 from Checking to Bob Smith.', expected:'Checking −$250; one transaction recorded; beneficiary credited.'},
+  {id:'s6',  title:'Savings cannot be overdrawn',          steps:'Transfer more than the Savings balance from Savings.', expected:'Error: insufficient funds.'},
+  {id:'s7',  title:'Checking overdraft triggers fee',      steps:'Transfer an amount between balance and balance+$500 from Checking.', expected:'Transfer succeeds; $35 overdraft fee is charged; balance goes negative.'},
+  {id:'s8',  title:'Transfer above overdraft is blocked',  steps:'Transfer more than Checking balance + $500.', expected:'Error: exceeds overdraft limit.'},
+  {id:'s9',  title:'Daily transfer limit is enforced',     steps:'Make transfers totalling over $10,000.', expected:'Error: daily transfer limit exceeded.'},
+  {id:'s10', title:'Transfer to the same account is blocked', steps:'Choose the same account as From and To.', expected:'Error: cannot transfer to the same account.'},
+  {id:'s11', title:'Deposit updates balance',              steps:'Deposit $200 into Checking.', expected:'Checking +$200; deposit transaction recorded.'},
+  {id:'s12', title:'Withdrawal daily limit is enforced',   steps:'Withdraw more than $2,000 total today.', expected:'Error: daily withdrawal limit exceeded.'},
+  {id:'s13', title:'Pay a scheduled bill',                 steps:'Bill Pay → Pay City Power & Light.', expected:'Bill marked Paid; Checking −$142.30; bill transaction recorded.'},
+  {id:'s14', title:'Transaction filter works',             steps:'Transactions → filter by type “bill”.', expected:'Only bill transactions are shown.'},
+  {id:'s15', title:'Invalid amount is rejected',           steps:'Any form → enter “abc”, “-5” or “1.234”.', expected:'Validation error; no transaction is created.'},
+  {id:'s16', title:'Interest estimate is correct',         steps:'Interest → enter $10,000.', expected:'Monthly ≈ $20.83, Annual ≈ $250.00 (2.5% APY).'}
+];
+
+/* =========================================================
+   STATE
+========================================================= */
+const state = {
+  users: DEMO_USERS.map(u => ({...u})),
+  session: null,
+  accounts: [],
+  beneficiaries: [],
+  bills: [],
+  transactions: [],
+  dailyTransfers: 0,
+  dailyWithdrawals: 0,
+  transferStep: 1,
+  pendingTransfer: null,
+  txnSortKey: 'date',
+  txnSortDir: -1,
+  scenarioDone: {}
+};
+
+/* =========================================================
+   LOGIN
+========================================================= */
+function renderLogin(){
+  const el = document.getElementById('loginArea');
+
+  if (state.session){
+    el.innerHTML = `
+      <div class="box" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+        <div style="width:42px;height:42px;border-radius:50%;background:var(--brand);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:18px">
+          ${escapeHtml(state.session.name.charAt(0))}
+        </div>
+        <div style="min-width:0">
+          <strong>${escapeHtml(state.session.name)}</strong>
+          <div class="tiny">${escapeHtml(state.session.email)}</div>
+        </div>
+        <button class="btn btn-secondary btn-sm" data-action="logout" style="margin-left:auto">Log out</button>
+      </div>
+    `;
+    return;
+  }
+
+  el.innerHTML = `
+    <form id="loginForm" class="box" novalidate>
+      <div class="grid-2">
+        <div class="field">
+          <label for="liEmail">Email</label>
+          <input id="liEmail" type="text" placeholder="alice@bankcore.test" autocomplete="off">
+          <p class="error" id="liEmailErr"></p>
+        </div>
+        <div class="field">
+          <label for="liPassword">Password</label>
+          <input id="liPassword" type="password" placeholder="Passw0rd!" autocomplete="off">
+          <p class="error" id="liPasswordErr"></p>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" type="submit">Sign in</button>
+        <button class="btn btn-secondary" type="button" data-action="quickLogin">Use demo account</button>
+      </div>
+    </form>
+  `;
+}
+
+function handleLogin(){
+  const email = document.getElementById('liEmail').value.trim().toLowerCase();
+  const pw = document.getElementById('liPassword').value;
+
+  const setErr = (id, msg) => {
+    document.getElementById(id + 'Err').textContent = msg || '';
+    document.getElementById(id).classList.toggle('invalid', !!msg);
+  };
+  setErr('liEmail', ''); setErr('liPassword', '');
+
+  if (!email){ setErr('liEmail', 'Email is required.'); return; }
+  if (!pw){ setErr('liPassword', 'Password is required.'); return; }
+
+  const user = state.users.find(u => u.email.toLowerCase() === email);
+  if (!user){ setErr('liEmail', 'No account found with this email.'); log(`Login failed: unknown email ${email}`, 'error'); return; }
+  if (user.locked){ setErr('liEmail', 'This account is locked. Contact support.'); log(`Login blocked: ${email} is locked`, 'error'); return; }
+  if (user.password !== pw){ setErr('liPassword', 'Incorrect password.'); log(`Login failed: wrong password for ${email}`, 'error'); return; }
+
+  loadUserData(user);
+  state.session = user;
+  log(`Signed in as ${email}`, 'ok');
+  renderAll();
+}
+
+function loadUserData(user){
+  const data = BANK_DATA[user.email];
+  state.accounts = data ? data.accounts.map(a => ({...a})) : [];
+  state.beneficiaries = data ? data.beneficiaries.map(b => ({...b})) : [];
+  state.bills = data ? data.bills.map(b => ({...b})) : [];
+  state.transactions = data ? data.transactions.map(t => ({...t})) : [];
+  state.dailyTransfers = 0;
+  state.dailyWithdrawals = 0;
+  state.transferStep = 1;
+  state.pendingTransfer = null;
+}
+
+function handleLogout(){
+  state.session = null;
+  state.accounts = [];
+  state.beneficiaries = [];
+  state.bills = [];
+  state.transactions = [];
+  log('Signed out');
+  renderAll();
+}
+
+/* =========================================================
+   ACCOUNTS
+========================================================= */
+function renderAccounts(){
+  const el = document.getElementById('accountsArea');
+  if (!state.session){
+    el.innerHTML = `<div class="notice">Sign in to view your accounts. <a href="#login">Go to login →</a></div>`;
+    return;
+  }
+
+  const cards = state.accounts.map(a => {
+    const isChecking = a.type === 'Checking';
+    const available = isChecking ? a.balance + OVERDRAFT_LIMIT : a.balance;
+    const cls = isChecking ? 'acct' : 'acct savings';
+    return `
+      <div class="${cls}">
+        <div class="acct-type">${escapeHtml(a.type)}</div>
+        <div class="acct-num">${escapeHtml(a.number)}</div>
+        <div class="acct-bal">${fmt(a.balance)}</div>
+        <div class="acct-sub">Available: ${fmt(available)}${isChecking ? ' (incl. $500 overdraft)' : ''}</div>
+        <div class="acct-actions">
+          <button class="btn" data-action="quickDeposit" data-id="${a.id}">Deposit</button>
+          <button class="btn" data-action="quickWithdraw" data-id="${a.id}">Withdraw</button>
+          <button class="btn" data-action="quickTransfer" data-id="${a.id}">Transfer</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  el.innerHTML = `<div class="grid-2">${cards}</div>`;
+}
+
+/* =========================================================
+   TRANSFER
+========================================================= */
+function renderTransfer(){
+  const el = document.getElementById('transferArea');
+  if (!state.session){
+    el.innerHTML = `<div class="notice">Sign in to transfer funds. <a href="#login">Go to login →</a></div>`;
+    return;
+  }
+
+  if (state.transferStep === 2 && state.pendingTransfer){
+    const t = state.pendingTransfer;
+    el.innerHTML = `
+      <span class="step-tag">Step 2 of 2 — Review</span>
+      <div class="review-box">
+        <div class="label">From</div>
+        <div class="val">${escapeHtml(t.fromLabel)}</div>
+        <div class="label">To</div>
+        <div class="val">${escapeHtml(t.toLabel)}</div>
+        <div class="label">Amount</div>
+        <div class="val" style="font-weight:800;font-size:18px;color:var(--brand-dark)">${fmt(t.amount)}</div>
+        ${t.overdraftFee ? `<div class="label">Overdraft fee</div><div class="val" style="color:var(--err);font-weight:700">− ${fmt(t.overdraftFee)} (balance will go negative)</div>` : ''}
+        ${t.memo ? `<div class="label">Memo</div><div class="val">${escapeHtml(t.memo)}</div>` : ''}
+      </div>
+      <div class="btn-row" style="margin-top:16px">
+        <button class="btn btn-secondary" data-action="transferBack">← Back</button>
+        <button class="btn btn-primary" data-action="transferConfirm">Confirm transfer</button>
+      </div>
+    `;
+    return;
+  }
+
+  // Step 1: form
+  const fromOptions = state.accounts.map(a =>
+    `<option value="${a.id}">${escapeHtml(a.type)} ${escapeHtml(a.number)} — ${fmt(a.balance)}</option>`
+  ).join('');
+
+  const toMyAccounts = state.accounts.map(a =>
+    `<option value="acc:${a.id}">My ${escapeHtml(a.type)} ${escapeHtml(a.number)}</option>`
+  ).join('');
+  const toBeneficiaries = state.beneficiaries.map(b =>
+    `<option value="ben:${b.id}">${escapeHtml(b.name)} — ${escapeHtml(b.bank)} ${escapeHtml(b.account)}</option>`
+  ).join('');
+
+  const remaining = DAILY_TRANSFER_LIMIT - state.dailyTransfers;
+
+  el.innerHTML = `
+    <span class="step-tag">Step 1 of 2 — Details</span>
+    <form id="transferForm" novalidate>
+      <div class="grid-2">
+        <div class="field">
+          <label for="trFrom">From account</label>
+          <select id="trFrom">${fromOptions}</select>
+        </div>
+        <div class="field">
+          <label for="trTo">To</label>
+          <select id="trTo">
+            <optgroup label="My accounts">${toMyAccounts}</optgroup>
+            <optgroup label="Beneficiaries">${toBeneficiaries}</optgroup>
+          </select>
+          <p class="error" id="trToErr"></p>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="trAmount">Amount (USD)</label>
+          <input id="trAmount" type="text" placeholder="100.00" inputmode="decimal" autocomplete="off">
+          <p class="error" id="trAmountErr"></p>
+        </div>
+        <div class="field">
+          <label for="trMemo">Memo (optional, max 60)</label>
+          <input id="trMemo" type="text" placeholder="e.g. Rent share" maxlength="60" autocomplete="off">
+        </div>
+      </div>
+      <div class="tiny" style="margin-bottom:12px">
+        Daily transfer limit: <strong>${fmt(DAILY_TRANSFER_LIMIT)}</strong> ·
+        Used today: <strong>${fmt(state.dailyTransfers)}</strong> ·
+        Remaining: <strong>${fmt(Math.max(0, remaining))}</strong>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" type="submit">Review transfer →</button>
+      </div>
+    </form>
+  `;
+}
+
+function validateTransferAmount(amountStr){
+  const trimmed = String(amountStr).trim();
+  if (!trimmed) return {ok:false, msg:'Amount is required.'};
+  if (/^-\d/.test(trimmed)) return {ok:false, msg:'Amount cannot be negative.'};
+  if (!/^\d+(\.\d{1,2})?$/.test(trimmed)){
+    if (/\.\d{3,}$/.test(trimmed)) return {ok:false, msg:'Amount can have at most 2 decimal places.'};
+    return {ok:false, msg:'Enter a valid amount (numbers only).'};
+  }
+  const amount = Number(trimmed);
+  if (amount === 0) return {ok:false, msg:'Amount must be greater than zero.'};
+  if (amount > 1000000) return {ok:false, msg:'Amount exceeds maximum allowed.'};
+  return {ok:true, amount};
+}
+
+function handleTransferSubmit(){
+  const fromId = document.getElementById('trFrom').value;
+  const toVal = document.getElementById('trTo').value;
+  const amountStr = document.getElementById('trAmount').value;
+  const memo = document.getElementById('trMemo').value.trim();
+
+  const setErr = (id, msg) => {
+    const err = document.getElementById(id + 'Err');
+    const input = document.getElementById(id);
+    if (err) err.textContent = msg || '';
+    if (input) input.classList.toggle('invalid', !!msg);
+  };
+  setErr('trTo', '');
+  setErr('trAmount', '');
+
+  const fromAcc = state.accounts.find(a => a.id === fromId);
+  if (!fromAcc) return;
+
+  // Parse destination
+  let toLabel = '';
+  let toAccId = null;
+  let toBen = null;
+  if (toVal.startsWith('acc:')){
+    toAccId = toVal.slice(4);
+    if (toAccId === fromId){
+      setErr('trTo', 'Cannot transfer to the same account.');
+      log('Transfer blocked: same-account transfer', 'error');
+      return;
+    }
+    const toAcc = state.accounts.find(a => a.id === toAccId);
+    toLabel = `My ${toAcc.type} ${toAcc.number}`;
+  } else if (toVal.startsWith('ben:')){
+    toBen = state.beneficiaries.find(b => b.id === toVal.slice(4));
+    toLabel = `${toBen.name} — ${toBen.bank} ${toBen.account}`;
+  }
+
+  const v = validateTransferAmount(amountStr);
+  if (!v.ok){
+    setErr('trAmount', v.msg);
+    log(`Transfer validation failed: ${v.msg}`, 'error');
+    return;
+  }
+  const amount = v.amount;
+
+  // Balance / overdraft rules
+  let overdraftFee = 0;
+  if (fromAcc.type === 'Savings'){
+    if (amount > fromAcc.balance){
+      setErr('trAmount', `Insufficient funds. Available: ${fmt(fromAcc.balance)}. Savings cannot be overdrawn.`);
+      log('Transfer blocked: savings cannot be overdrawn', 'error');
+      return;
+    }
+  } else {
+    const available = fromAcc.balance + OVERDRAFT_LIMIT;
+    if (amount > available){
+      setErr('trAmount', `Exceeds overdraft limit. Available: ${fmt(available)} (balance ${fmt(fromAcc.balance)} + overdraft ${fmt(OVERDRAFT_LIMIT)}).`);
+      log('Transfer blocked: exceeds overdraft limit', 'error');
+      return;
+    }
+    if (amount > fromAcc.balance){
+      overdraftFee = OVERDRAFT_FEE;
+    }
+  }
+
+  // Daily limit
+  if (state.dailyTransfers + amount > DAILY_TRANSFER_LIMIT){
+    setErr('trAmount', `Daily transfer limit of ${fmt(DAILY_TRANSFER_LIMIT)} exceeded. Used today: ${fmt(state.dailyTransfers)}.`);
+    log('Transfer blocked: daily limit exceeded', 'error');
+    return;
+  }
+
+  state.pendingTransfer = {
+    fromId, toAccId, toBen, amount, memo, overdraftFee,
+    fromLabel: `${fromAcc.type} ${fromAcc.number} — ${fmt(fromAcc.balance)}`,
+    toLabel
+  };
+  state.transferStep = 2;
+  log('Transfer ready for review');
+  renderTransfer();
+}
+
+function confirmTransfer(){
+  const t = state.pendingTransfer;
+  if (!t) return;
+  const fromAcc = state.accounts.find(a => a.id === t.fromId);
+
+  // Apply debit
+  fromAcc.balance -= t.amount;
+  if (t.overdraftFee){
+    fromAcc.balance -= t.overdraftFee;
+  }
+  addTransaction({
+    type:'transfer',
+    description: t.toAccId
+      ? `Transfer to ${state.accounts.find(a => a.id === t.toAccId).type} ${state.accounts.find(a => a.id === t.toAccId).number}`
+      : `Transfer to ${t.toBen.name} — ${t.toBen.account}`,
+    accountId: fromAcc.id,
+    amount: -(t.amount + t.overdraftFee)
+  });
+
+  if (t.overdraftFee){
+    addTransaction({
+      type:'fee',
+      description:'Overdraft fee',
+      accountId: fromAcc.id,
+      amount: -t.overdraftFee
+    });
+  }
+
+  // Apply credit if internal
+  if (t.toAccId){
+    const toAcc = state.accounts.find(a => a.id === t.toAccId);
+    toAcc.balance += t.amount;
+    addTransaction({
+      type:'transfer',
+      description:`Transfer from ${fromAcc.type} ${fromAcc.number}`,
+      accountId: toAcc.id,
+      amount: t.amount
+    });
+  }
+
+  state.dailyTransfers += t.amount;
+
+  const ref = 'TR-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+  log(`Transfer completed: ${ref} — ${fmt(t.amount)}${t.overdraftFee ? ` (+ ${fmt(t.overdraftFee)} overdraft fee)` : ''}`, 'ok');
+
+  state.transferStep = 1;
+  state.pendingTransfer = null;
+  renderAll();
+}
+
+function addTransaction({type, description, accountId, amount}){
+  const acc = state.accounts.find(a => a.id === accountId);
+  const tx = {
+    id: 'tx-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,6),
+    date: new Date().toISOString(),
+    type, description, accountId, amount,
+    balanceAfter: acc ? acc.balance : 0
+  };
+  state.transactions.unshift(tx);
+  return tx;
+}
+
+/* =========================================================
+   BILL PAY
+========================================================= */
+function renderBills(){
+  const el = document.getElementById('billsArea');
+  if (!state.session){
+    el.innerHTML = `<div class="notice">Sign in to pay bills. <a href="#login">Go to login →</a></div>`;
+    return;
+  }
+
+  if (!state.bills.length){
+    el.innerHTML = `<div class="empty"><span class="icon">🧾</span><strong>No scheduled bills</strong></div>`;
+    return;
+  }
+
+  const checking = state.accounts.find(a => a.type === 'Checking');
+
+  el.innerHTML = state.bills.map(b => `
+    <div class="list" style="margin-top:0;margin-bottom:10px">
+      <li>
+        <div>
+          <strong>${escapeHtml(b.payee)}</strong>
+          <div class="meta">Due ${escapeHtml(b.dueDate)} · ${b.status}</div>
+        </div>
+        <div class="amount">${fmt(b.amount)}</div>
+        ${b.status === 'Scheduled'
+          ? `<button class="btn btn-primary btn-sm" data-action="payBill" data-id="${b.id}">Pay from Checking</button>`
+          : `<span class="tiny" style="color:var(--ok);font-weight:700">✓ Paid</span>`}
+      </li>
+    </div>
+  `).join('') + `
+    <div class="tiny" style="margin-top:8px">Checking balance: <strong>${fmt(checking.balance)}</strong></div>
+  `;
+}
+
+function payBill(id){
+  const bill = state.bills.find(b => b.id === id);
+  if (!bill || bill.status === 'Paid') return;
+  const checking = state.accounts.find(a => a.type === 'Checking');
+
+  if (bill.amount > checking.balance + OVERDRAFT_LIMIT){
+    log(`Bill pay blocked: ${bill.payee} — exceeds available funds`, 'error');
+    return;
+  }
+
+  checking.balance -= bill.amount;
+  bill.status = 'Paid';
+  addTransaction({
+    type:'bill',
+    description: bill.payee,
+    accountId: checking.id,
+    amount: -bill.amount
+  });
+  log(`Bill paid: ${bill.payee} — ${fmt(bill.amount)}`, 'ok');
+  renderAll();
+}
+
+/* =========================================================
+   DEPOSIT / WITHDRAW
+========================================================= */
+function renderDeposit(){
+  const el = document.getElementById('depositArea');
+  if (!state.session){
+    el.innerHTML = `<div class="notice">Sign in to deposit or withdraw. <a href="#login">Go to login →</a></div>`;
+    return;
+  }
+
+  const accOptions = state.accounts.map(a =>
+    `<option value="${a.id}">${escapeHtml(a.type)} ${escapeHtml(a.number)} — ${fmt(a.balance)}</option>`
+  ).join('');
+
+  const remaining = DAILY_WITHDRAW_LIMIT - state.dailyWithdrawals;
+
+  el.innerHTML = `
+    <div class="grid-2">
+      <form id="depositForm" class="box" novalidate>
+        <h3>Deposit</h3>
+        <div class="field">
+          <label for="dpAccount">To account</label>
+          <select id="dpAccount">${accOptions}</select>
+        </div>
+        <div class="field">
+          <label for="dpAmount">Amount (max $25,000 per transaction)</label>
+          <input id="dpAmount" type="text" placeholder="200.00" inputmode="decimal" autocomplete="off">
+          <p class="error" id="dpAmountErr"></p>
+        </div>
+        <button class="btn btn-primary" type="submit">Deposit</button>
+      </form>
+
+      <form id="withdrawForm" class="box" novalidate>
+        <h3>Withdraw</h3>
+        <div class="field">
+          <label for="wdAccount">From account</label>
+          <select id="wdAccount">${accOptions}</select>
+        </div>
+        <div class="field">
+          <label for="wdAmount">Amount (daily limit $2,000)</label>
+          <input id="wdAmount" type="text" placeholder="50.00" inputmode="decimal" autocomplete="off">
+          <p class="error" id="wdAmountErr"></p>
+        </div>
+        <div class="tiny" style="margin-bottom:10px">
+          Daily withdrawal limit: <strong>${fmt(DAILY_WITHDRAW_LIMIT)}</strong> ·
+          Used today: <strong>${fmt(state.dailyWithdrawals)}</strong> ·
+          Remaining: <strong>${fmt(Math.max(0, remaining))}</strong>
+        </div>
+        <button class="btn btn-primary" type="submit">Withdraw</button>
+      </form>
+    </div>
+  `;
+}
+
+function handleDepositSubmit(){
+  const acc = state.accounts.find(a => a.id === document.getElementById('dpAccount').value);
+  const amountStr = document.getElementById('dpAmount').value;
+  const errEl = document.getElementById('dpAmountErr');
+  const inputEl = document.getElementById('dpAmount');
+
+  const v = validateTransferAmount(amountStr);
+  if (!v.ok){ errEl.textContent = v.msg; inputEl.classList.add('invalid'); log(`Deposit validation failed: ${v.msg}`, 'error'); return; }
+  if (v.amount > 25000){ errEl.textContent = 'Deposit exceeds $25,000 per-transaction limit.'; inputEl.classList.add('invalid'); log('Deposit blocked: exceeds $25,000 limit', 'error'); return; }
+
+  errEl.textContent = ''; inputEl.classList.remove('invalid');
+  acc.balance += v.amount;
+  addTransaction({type:'deposit', description:'Mobile deposit', accountId: acc.id, amount: v.amount});
+  log(`Deposit: ${fmt(v.amount)} into ${acc.type} ${acc.number}`, 'ok');
+  renderAll();
+}
+
+function handleWithdrawSubmit(){
+  const acc = state.accounts.find(a => a.id === document.getElementById('wdAccount').value);
+  const amountStr = document.getElementById('wdAmount').value;
+  const errEl = document.getElementById('wdAmountErr');
+  const inputEl = document.getElementById('wdAmount');
+
+  const v = validateTransferAmount(amountStr);
+  if (!v.ok){ errEl.textContent = v.msg; inputEl.classList.add('invalid'); log(`Withdrawal validation failed: ${v.msg}`, 'error'); return; }
+  if (state.dailyWithdrawals + v.amount > DAILY_WITHDRAW_LIMIT){
+    errEl.textContent = `Daily withdrawal limit of ${fmt(DAILY_WITHDRAW_LIMIT)} exceeded. Used today: ${fmt(state.dailyWithdrawals)}.`;
+    inputEl.classList.add('invalid');
+    log('Withdrawal blocked: daily limit exceeded', 'error');
+    return;
+  }
+
+  let overdraftFee = 0;
+  if (acc.type === 'Savings'){
+    if (v.amount > acc.balance){
+      errEl.textContent = `Insufficient funds. Available: ${fmt(acc.balance)}. Savings cannot be overdrawn.`;
+      inputEl.classList.add('invalid');
+      log('Withdrawal blocked: savings cannot be overdrawn', 'error');
+      return;
+    }
+  } else {
+    const available = acc.balance + OVERDRAFT_LIMIT;
+    if (v.amount > available){
+      errEl.textContent = `Exceeds overdraft limit. Available: ${fmt(available)}.`;
+      inputEl.classList.add('invalid');
+      log('Withdrawal blocked: exceeds overdraft limit', 'error');
+      return;
+    }
+    if (v.amount > acc.balance) overdraftFee = OVERDRAFT_FEE;
+  }
+
+  errEl.textContent = ''; inputEl.classList.remove('invalid');
+  acc.balance -= v.amount;
+  addTransaction({type:'withdrawal', description:'ATM withdrawal', accountId: acc.id, amount: -v.amount});
+
+  if (overdraftFee){
+    acc.balance -= overdraftFee;
+    addTransaction({type:'fee', description:'Overdraft fee', accountId: acc.id, amount: -overdraftFee});
+  }
+
+  state.dailyWithdrawals += v.amount;
+  log(`Withdrawal: ${fmt(v.amount)} from ${acc.type} ${acc.number}${overdraftFee ? ' (+ overdraft fee)' : ''}`, 'ok');
+  renderAll();
+}
+
+/* =========================================================
+   TRANSACTION HISTORY
+========================================================= */
+function renderTransactions(){
+  const tbody = document.getElementById('txnTbody');
+  const empty = document.getElementById('txnEmpty');
+  const acctFilter = document.getElementById('txnAccountFilter');
+  const typeFilter = document.getElementById('txnTypeFilter');
+  const search = document.getElementById('txnSearch').value.trim().toLowerCase();
+
+  if (!state.session){
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:20px">Sign in to view transactions</td></tr>';
+    empty.style.display = 'none';
+    return;
+  }
+
+  // Populate account filter once
+  const accLabel = id => {
+    const a = state.accounts.find(x => x.id === id);
+    return a ? `${a.type} ${a.number}` : id;
+  };
+  if (acctFilter.options.length <= 1){
+    state.accounts.forEach(a => {
+      const opt = document.createElement('option');
+      opt.value = a.id;
+      opt.textContent = `${a.type} ${a.number}`;
+      acctFilter.appendChild(opt);
+    });
+  }
+
+  let rows = state.transactions.filter(t => {
+    if (acctFilter.value && t.accountId !== acctFilter.value) return false;
+    if (typeFilter.value && t.type !== typeFilter.value) return false;
+    if (search && !t.description.toLowerCase().includes(search)) return false;
+    return true;
+  });
+
+  const dir = state.txnSortDir;
+  const key = state.txnSortKey;
+  rows.sort((a, b) => {
+    let av, bv;
+    if (key === 'date'){ av = a.date; bv = b.date; }
+    else if (key === 'amount'){ av = a.amount; bv = b.amount; }
+    else if (key === 'balanceAfter'){ av = a.balanceAfter; bv = b.balanceAfter; }
+    else if (key === 'account'){ av = accLabel(a.accountId); bv = accLabel(b.accountId); }
+    else if (key === 'type'){ av = a.type; bv = b.type; }
+    else { av = a.description; bv = b.description; }
+    if (typeof av === 'string') return av.localeCompare(bv) * dir;
+    return (av - bv) * dir;
+  });
+
+  if (!rows.length){
+    tbody.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+
+  tbody.innerHTML = rows.map(t => {
+    const d = new Date(t.date);
+    const dateStr = d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+    const amtCls = t.amount >= 0 ? 'amt-credit' : 'amt-debit';
+    const sign = t.amount >= 0 ? '+' : '−';
+    return `
+      <tr>
+        <td>${dateStr}</td>
+        <td><span class="txn-type tt-${t.type}">${t.type}</span></td>
+        <td>${escapeHtml(t.description)}</td>
+        <td>${escapeHtml(accLabel(t.accountId))}</td>
+        <td style="text-align:right" class="${amtCls}">${sign}${fmt(Math.abs(t.amount))}</td>
+        <td style="text-align:right">${fmt(t.balanceAfter)}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+/* =========================================================
+   BENEFICIARIES
+========================================================= */
+function renderBeneficiaries(){
+  const el = document.getElementById('beneficiariesArea');
+  if (!state.session){
+    el.innerHTML = `<div class="notice">Sign in to manage beneficiaries. <a href="#login">Go to login →</a></div>`;
+    return;
+  }
+
+  const list = state.beneficiaries.length
+    ? state.beneficiaries.map(b => `
+        <li>
+          <div>
+            <strong>${escapeHtml(b.name)}</strong>
+            <div class="meta">${escapeHtml(b.bank)} · ${escapeHtml(b.account)}</div>
+          </div>
+          <button class="btn btn-danger btn-sm" data-action="removeBeneficiary" data-id="${b.id}">Remove</button>
+        </li>
+      `).join('')
+    : '';
+
+  el.innerHTML = `
+    <ul class="list" style="${state.beneficiaries.length ? '' : 'display:none'}">${list}</ul>
+    <form id="beneficiaryForm" class="box" style="margin-top:14px" novalidate>
+      <h3>Add beneficiary</h3>
+      <div class="grid-2">
+        <div class="field">
+          <label for="bnName">Full name</label>
+          <input id="bnName" type="text" placeholder="Dave Lee" autocomplete="off">
+          <p class="error" id="bnNameErr"></p>
+        </div>
+        <div class="field">
+          <label for="bnBank">Bank</label>
+          <input id="bnBank" type="text" placeholder="Wells Fargo" autocomplete="off">
+          <p class="error" id="bnBankErr"></p>
+        </div>
+      </div>
+      <div class="field">
+        <label for="bnAccount">Account number</label>
+        <input id="bnAccount" type="text" placeholder="**** 1234" autocomplete="off">
+        <p class="error" id="bnAccountErr"></p>
+      </div>
+      <button class="btn btn-primary" type="submit">Add beneficiary</button>
+    </form>
+  `;
+}
+
+function handleBeneficiarySubmit(){
+  const name = document.getElementById('bnName').value.trim();
+  const bank = document.getElementById('bnBank').value.trim();
+  const account = document.getElementById('bnAccount').value.trim();
+
+  const setErr = (id, msg) => {
+    document.getElementById(id + 'Err').textContent = msg || '';
+    document.getElementById(id).classList.toggle('invalid', !!msg);
+  };
+  setErr('bnName', ''); setErr('bnBank', ''); setErr('bnAccount', '');
+
+  let ok = true;
+  if (!name){ setErr('bnName', 'Name is required.'); ok = false; }
+  if (!bank){ setErr('bnBank', 'Bank is required.'); ok = false; }
+  if (!account){ setErr('bnAccount', 'Account is required.'); ok = false; }
+  if (!ok){ log('Beneficiary validation failed', 'error'); return; }
+
+  state.beneficiaries.push({
+    id: 'ben-' + Date.now().toString(36),
+    name, bank, account
+  });
+  log(`Beneficiary added: ${name} (${bank})`, 'ok');
+  renderAll();
+}
+
+function removeBeneficiary(id){
+  const b = state.beneficiaries.find(x => x.id === id);
+  state.beneficiaries = state.beneficiaries.filter(x => x.id !== id);
+  log(`Beneficiary removed: ${b ? b.name : id}`);
+  renderAll();
+}
+
+/* =========================================================
+   INTEREST
+========================================================= */
+function renderInterest(){
+  const el = document.getElementById('interestArea');
+  if (!state.session){
+    el.innerHTML = `<div class="notice">Sign in to use the interest calculator. <a href="#login">Go to login →</a></div>`;
+    return;
+  }
+
+  const savings = state.accounts.find(a => a.type === 'Savings');
+  const balance = savings ? savings.balance : 0;
+
+  el.innerHTML = `
+    <div class="grid-2">
+      <div class="field">
+        <label for="intAmount">Amount to estimate</label>
+        <input id="intAmount" type="text" value="${balance.toFixed(2)}" inputmode="decimal" autocomplete="off">
+        <p class="error" id="intAmountErr"></p>
+      </div>
+      <div class="metrics">
+        <div class="metric">Monthly interest<b id="intMonthly">$0.00</b></div>
+        <div class="metric">Annual interest<b id="intAnnual">$0.00</b></div>
+        <div class="metric">APY<b>2.50%</b></div>
+      </div>
+    </div>
+    <div class="tiny">Current savings balance: <strong>${fmt(balance)}</strong> · Interest is estimated as <em>amount × APY / 12</em> per month.</div>
+  `;
+
+  updateInterest();
+  document.getElementById('intAmount').addEventListener('input', updateInterest);
+}
+
+function updateInterest(){
+  const input = document.getElementById('intAmount');
+  if (!input) return;
+  const errEl = document.getElementById('intAmountErr');
+  const v = validateTransferAmount(input.value);
+  if (!v.ok){
+    errEl.textContent = v.msg;
+    document.getElementById('intMonthly').textContent = '—';
+    document.getElementById('intAnnual').textContent = '—';
+    return;
+  }
+  errEl.textContent = '';
+  const annual = v.amount * SAVINGS_APY;
+  const monthly = annual / 12;
+  document.getElementById('intMonthly').textContent = fmt(monthly);
+  document.getElementById('intAnnual').textContent = fmt(annual);
+}
+
+/* =========================================================
+   SCENARIOS
+========================================================= */
+function renderScenarios(){
+  const el = document.getElementById('scenarioArea');
+  el.innerHTML = SCENARIOS.map(s => {
+    const done = !!state.scenarioDone[s.id];
+    return `
+      <label class="scenario ${done ? 'done' : ''}" for="sc-${s.id}">
+        <input type="checkbox" id="sc-${s.id}" data-action="toggleScenario" data-id="${s.id}" ${done ? 'checked' : ''}>
+        <div>
+          <div class="s-title">${escapeHtml(s.title)}</div>
+          <div class="s-body"><b>Steps:</b> ${escapeHtml(s.steps)}</div>
+          <div class="s-body"><b>Expected:</b> ${escapeHtml(s.expected)}</div>
+        </div>
+      </label>
+    `;
+  }).join('');
+
+  const doneCount = SCENARIOS.filter(s => state.scenarioDone[s.id]).length;
+  document.getElementById('scenarioProgress').textContent = `${doneCount} / ${SCENARIOS.length}`;
+}
+
+/* =========================================================
+   HEADER
+========================================================= */
+function renderHeader(){
+  document.getElementById('sessionInfo').textContent =
+    state.session ? `Signed in as ${state.session.name}` : 'Not signed in';
+  document.getElementById('dailyPill').textContent =
+    `Daily: ${fmt(state.dailyTransfers)} / ${fmt(DAILY_TRANSFER_LIMIT)}`;
+}
+
+/* =========================================================
+   MASTER RENDER
+========================================================= */
+function renderAll(){
+  renderHeader();
+  renderLogin();
+  renderAccounts();
+  renderTransfer();
+  renderBills();
+  renderDeposit();
+  renderTransactions();
+  renderBeneficiaries();
+  renderInterest();
+  renderScenarios();
+}
+
+/* =========================================================
+   EVENT DELEGATION
+========================================================= */
+document.addEventListener('submit', e => {
+  const id = e.target.id;
+  if (id === 'loginForm'){ e.preventDefault(); handleLogin(); }
+  if (id === 'transferForm'){ e.preventDefault(); handleTransferSubmit(); }
+  if (id === 'depositForm'){ e.preventDefault(); handleDepositSubmit(); }
+  if (id === 'withdrawForm'){ e.preventDefault(); handleWithdrawSubmit(); }
+  if (id === 'beneficiaryForm'){ e.preventDefault(); handleBeneficiarySubmit(); }
+});
+
+document.addEventListener('click', e => {
+  const btn = e.target.closest('[data-action]');
+  if (!btn) return;
+  const action = btn.dataset.action;
+  const id = btn.dataset.id;
+
+  switch(action){
+    case 'logout': handleLogout(); break;
+    case 'quickLogin':
+      document.getElementById('liEmail').value = 'alice@bankcore.test';
+      document.getElementById('liPassword').value = 'Passw0rd!';
+      handleLogin();
+      break;
+    case 'transferBack':
+      state.transferStep = 1;
+      state.pendingTransfer = null;
+      log('Transfer review cancelled');
+      renderTransfer();
+      break;
+    case 'transferConfirm': confirmTransfer(); break;
+    case 'payBill': payBill(id); break;
+    case 'removeBeneficiary': removeBeneficiary(id); break;
+    case 'toggleScenario':
+      state.scenarioDone[id] = btn.checked;
+      renderScenarios();
+      log(`Scenario ${id} marked ${btn.checked ? 'done' : 'not done'}`);
+      break;
+    case 'quickDeposit':
+    case 'quickWithdraw':
+    case 'quickTransfer': {
+      const target = action === 'quickDeposit' ? 'deposit' : action === 'quickWithdraw' ? 'deposit' : 'transfer';
+      document.getElementById(target).scrollIntoView({behavior:'smooth'});
+      log(`Quick action: ${action} for ${id}`);
+      break;
+    }
+    case 'resetDemo': resetDemo(); break;
+  }
+});
+
+/* transaction filters */
+document.getElementById('txnAccountFilter').addEventListener('change', renderTransactions);
+document.getElementById('txnTypeFilter').addEventListener('change', renderTransactions);
+document.getElementById('txnSearch').addEventListener('input', renderTransactions);
+
+document.querySelectorAll('#txnTable th[data-sort]').forEach(th => {
+  th.addEventListener('click', () => {
+    const key = th.dataset.sort;
+    if (state.txnSortKey === key) state.txnSortDir *= -1;
+    else { state.txnSortKey = key; state.txnSortDir = key === 'date' ? -1 : 1; }
+    renderTransactions();
+    log(`Transactions sorted by "${key}" (${state.txnSortDir === 1 ? 'ascending' : 'descending'})`);
+  });
+});
+
+/* =========================================================
+   RESET
+========================================================= */
+function resetDemo(){
+  state.session = null;
+  state.accounts = [];
+  state.beneficiaries = [];
+  state.bills = [];
+  state.transactions = [];
+  state.dailyTransfers = 0;
+  state.dailyWithdrawals = 0;
+  state.transferStep = 1;
+  state.pendingTransfer = null;
+  state.txnSortKey = 'date';
+  state.txnSortDir = -1;
+  state.scenarioDone = {};
+  document.getElementById('txnSearch').value = '';
+  document.getElementById('txnAccountFilter').innerHTML = '<option value="">All accounts</option>';
+  document.getElementById('txnTypeFilter').value = '';
+  log('Demo reset — all state cleared', 'warn');
+  renderAll();
+}
+
+/* =========================================================
+   INIT
+========================================================= */
+renderAll();
+log('BankCore TestLab loaded — sign in as alice@bankcore.test / Passw0rd!', 'ok');
+</script>
+</body>
+</html>

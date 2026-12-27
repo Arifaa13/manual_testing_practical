@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PixelForm QA — UI Element Testing Demo</title>
+<style>
+  :root{
+    --bg:#f4f6fb; --card:#fff; --ink:#111827; --muted:#6b7280;
+    --brand:#4f46e5; --brand-dark:#4338ca; --ok:#059669; --err:#dc2626;
+    --line:#e5e7eb; --radius:14px;
+    --shadow:0 1px 2px rgba(16,24,40,.06), 0 8px 24px rgba(16,24,40,.06);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;padding-bottom:130px;line-height:1.5;color:var(--ink);background:var(--bg);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  header{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;padding:28px 20px}
+  header .wrap{max-width:1100px;margin:0 auto}
+  header h1{margin:0 0 6px;font-size:clamp(22px,4vw,30px)}
+  header p{margin:0;opacity:.9;font-size:14px}
+
+  nav{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line)}
+  nav .wrap{max-width:1100px;margin:0 auto;display:flex;gap:6px;overflow-x:auto;padding:8px 12px}
+  nav a{text-decoration:none;color:var(--muted);font-size:13px;font-weight:600;padding:6px 10px;border-radius:8px;white-space:nowrap}
+  nav a:hover{background:#eef2ff;color:var(--brand)}
+
+  main{max-width:1100px;margin:0 auto;padding:20px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-bottom:20px;box-shadow:var(--shadow);scroll-margin-top:64px}
+  .card h2{margin:0 0 4px;font-size:18px;display:flex;align-items:center;gap:8px}
+  .card h2 .num{background:#eef2ff;color:var(--brand);font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px}
+  .hint{margin:0 0 16px;color:var(--muted);font-size:13px}
+
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:720px){.grid-2{grid-template-columns:1fr}}
+
+  .field{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
+  .field label{font-size:13px;font-weight:600;color:#374151}
+  .field input,.field select{padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px;font-family:inherit;background:#fff;color:var(--ink)}
+  .field input:focus,.field select:focus{outline:2px solid #c7d2fe;border-color:var(--brand)}
+  .field input.invalid{border-color:var(--err);background:#fef2f2}
+  .error{color:var(--err);font-size:12px;min-height:16px;margin:0}
+
+  .btn{font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;padding:10px 16px;border-radius:10px;border:1px solid transparent;transition:background .15s,transform .06s,opacity .15s}
+  .btn:active{transform:translateY(1px)}
+  .btn-primary{background:var(--brand);color:#fff}
+  .btn-primary:hover{background:var(--brand-dark)}
+  .btn-secondary{background:#fff;border-color:var(--line);color:#374151}
+  .btn-secondary:hover{background:#f9fafb}
+  .btn-danger{background:#fff;border-color:#fecaca;color:var(--err)}
+  .btn-danger:hover{background:#fef2f2}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .btn-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+  .check-row{display:flex;align-items:center;gap:8px;font-size:14px;padding:4px 0;cursor:pointer}
+  .check-row input{width:16px;height:16px;accent-color:var(--brand);cursor:pointer}
+
+  .output{background:#f8fafc;border:1px dashed var(--line);border-radius:10px;padding:10px 12px;font-size:13px;color:#374151;margin-top:10px}
+  .output strong{color:var(--brand)}
+  .form-msg{font-size:13px;font-weight:600;min-height:18px;margin:6px 0 0}
+  .form-msg.ok{color:var(--ok)}
+  .form-msg.err{color:var(--err)}
+
+  .table-tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .table-tools input{flex:1;min-width:180px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  thead th{text-align:left;padding:10px 12px;background:#f8fafc;border-bottom:2px solid var(--line);cursor:pointer;user-select:none;white-space:nowrap;font-size:13px}
+  thead th:hover{background:#eef2ff}
+  tbody td{padding:10px 12px;border-bottom:1px solid var(--line)}
+  tbody tr{cursor:pointer}
+  tbody tr:hover{background:#f8fafc}
+  tbody tr.selected{background:#eef2ff}
+  .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700}
+  .badge-high{background:#fee2e2;color:#b91c1c}
+  .badge-medium{background:#fef3c7;color:#b45309}
+  .badge-low{background:#dcfce7;color:#15803d}
+  .badge-open{background:#fee2e2;color:#b91c1c}
+  .badge-fixed{background:#dcfce7;color:#15803d}
+
+  .dnd{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:720px){.dnd{grid-template-columns:1fr}}
+  .chipbox,.dropzone{min-height:130px;border-radius:12px;padding:10px;display:flex;flex-wrap:wrap;align-content:flex-start;gap:6px}
+  .chipbox{background:#f8fafc;border:1px solid var(--line)}
+  .dropzone{background:#fafaff;border:2px dashed #c7d2fe}
+  .dropzone.over{background:#eef2ff;border-color:var(--brand)}
+  .chip{display:inline-block;padding:8px 14px;background:#eef2ff;color:var(--brand-dark);border-radius:999px;font-size:13px;font-weight:600;cursor:grab;user-select:none}
+  .chip.dragging{opacity:.4}
+  .drop-hint{margin:0;color:#9ca3af;font-size:13px;padding:8px;width:100%}
+
+  .tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin-bottom:12px;flex-wrap:wrap}
+  .tab{background:none;border:none;font-family:inherit;font-size:14px;font-weight:600;color:var(--muted);padding:8px 14px;cursor:pointer;border-radius:8px 8px 0 0;border-bottom:2px solid transparent}
+  .tab:hover{color:var(--brand);background:#f8fafc}
+  .tab.active{color:var(--brand);border-bottom-color:var(--brand);background:#eef2ff}
+  .panel{display:none;font-size:14px;color:#374151}
+  .panel.active{display:block}
+
+  .slider-row{display:flex;align-items:center;gap:12px}
+  input[type=range]{flex:1;accent-color:var(--brand)}
+  .progress{height:12px;background:#e5e7eb;border-radius:999px;overflow:hidden;margin-top:12px}
+  .progress > div{height:100%;width:0;background:linear-gradient(90deg,#6366f1,#a855f7);transition:width .2s}
+
+  .edge-img{width:100%;max-width:220px;border-radius:10px;border:1px solid var(--line);display:block}
+  .img-fallback{display:none;padding:16px;border:2px dashed #fca5a5;border-radius:10px;background:#fef2f2;color:#b91c1c;font-size:13px;text-align:center;max-width:220px}
+  .long-text{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px;overflow-wrap:break-word;word-break:break-all}
+
+  .modal-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;padding:20px;z-index:60}
+  .modal-backdrop.open{display:flex}
+  .modal{background:#fff;border-radius:16px;max-width:420px;width:100%;padding:22px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+  .modal h3{margin:0 0 8px;font-size:18px}
+  .modal p{margin:0 0 18px;font-size:14px;color:var(--muted)}
+
+  #logPanel{position:fixed;right:16px;bottom:16px;width:min(340px,calc(100vw - 32px));max-height:55vh;background:#0f172a;color:#e2e8f0;border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.3);display:flex;flex-direction:column;z-index:70;font-size:12px;overflow:hidden}
+  #logPanel .log-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:#1e293b;font-weight:700;font-size:12px}
+  #logPanel .log-head button{background:none;border:none;color:#94a3b8;cursor:pointer;font-size:12px;font-family:inherit}
+  #logPanel .log-head button:hover{color:#fff}
+  #logList{list-style:none;margin:0;padding:8px;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+  #logList li{padding:4px 6px;border-radius:6px;background:#1e293b;line-height:1.4;word-break:break-word;color:#cbd5e1}
+  #logList li .t{color:#64748b;margin-right:6px}
+  #logList li.log-ok{color:#86efac}
+  #logList li.log-error{color:#fca5a5}
+  #logPanel.collapsed #logList{display:none}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <h1>PixelForm QA</h1>
+    <p>UI element testing sandbox — forms, buttons, tables, drag &amp; drop, modals and edge cases.</p>
+  </div>
+</header>
+
+<nav>
+  <div class="wrap">
+    <a href="#forms">Forms</a>
+    <a href="#buttons">Buttons</a>
+    <a href="#toggles">Checkboxes &amp; Radios</a>
+    <a href="#selects">Dropdowns</a>
+    <a href="#alerts">Alerts &amp; Modals</a>
+    <a href="#table">Table</a>
+    <a href="#dnd">Drag &amp; Drop</a>
+    <a href="#tabs">Tabs</a>
+    <a href="#slider">Slider</a>
+    <a href="#upload">Upload</a>
+    <a href="#edge">Edge Cases</a>
+  </div>
+</nav>
+
+<main>
+
+  <!-- 1. FORMS -->
+  <section class="card" id="forms">
+    <h2><span class="num">01</span> Forms &amp; Validation</h2>
+    <p class="hint">Submit empty, submit invalid, submit valid. Check inline error messages.</p>
+    <form id="signupForm" novalidate>
+      <div class="grid-2">
+        <div class="field">
+          <label for="fullname">Full name</label>
+          <input id="fullname" type="text" placeholder="Jane Doe" autocomplete="off">
+          <p class="error" id="err-fullname"></p>
+        </div>
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" type="text" placeholder="jane@example.com" autocomplete="off">
+          <p class="error" id="err-email"></p>
+        </div>
+        <div class="field">
+          <label for="password">Password (min 8 characters)</label>
+          <input id="password" type="password" placeholder="••••••••" autocomplete="off">
+          <p class="error" id="err-password"></p>
+        </div>
+        <div class="field">
+          <label for="confirm">Confirm password</label>
+          <input id="confirm" type="password" placeholder="••••••••" autocomplete="off">
+          <p class="error" id="err-confirm"></p>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" type="submit">Create account</button>
+        <button class="btn btn-secondary" type="reset" id="resetForm">Reset</button>
+      </div>
+      <p class="form-msg" id="formMsg"></p>
+    </form>
+  </section>
+
+  <!-- 2. BUTTONS -->
+  <section class="card" id="buttons">
+    <h2><span class="num">02</span> Buttons</h2>
+    <p class="hint">Test click, double-click, disabled state and loading state.</p>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="primaryBtn">Primary button</button>
+      <button class="btn btn-secondary" id="secondaryBtn">Secondary button</button>
+      <button class="btn btn-primary" id="disabledBtn" disabled>Disabled button</button>
+      <button class="btn btn-secondary" id="loadingBtn">Load data</button>
+      <button class="btn btn-secondary" id="dblBtn">Double-click me</button>
+    </div>
+    <div class="output">
+      Primary clicks: <strong id="clickCount">0</strong> ·
+      Double-clicks: <strong id="dblCount">0</strong>
+    </div>
+  </section>
+
+  <!-- 3. CHECKBOXES & RADIOS -->
+  <section class="card" id="toggles">
+    <h2><span class="num">03</span> Checkboxes &amp; Radios</h2>
+    <p class="hint">Select, deselect, select multiple, change radio selection.</p>
+    <div class="grid-2">
+      <div>
+        <p class="hint" style="margin-bottom:6px"><strong>Interests (multi-select)</strong></p>
+        <label class="check-row"><input type="checkbox" class="interest" value="UI testing"> UI testing</label>
+        <label class="check-row"><input type="checkbox" class="interest" value="API testing"> API testing</label>
+        <label class="check-row"><input type="checkbox" class="interest" value="Security testing"> Security testing</label>
+        <label class="check-row"><input type="checkbox" class="interest" value="Performance testing"> Performance testing</label>
+      </div>
+      <div>
+        <p class="hint" style="margin-bottom:6px"><strong>Experience (single-select)</strong></p>
+        <label class="check-row"><input type="radio" name="exp" value="Junior"> Junior</label>
+        <label class="check-row"><input type="radio" name="exp" value="Mid-level"> Mid-level</label>
+        <label class="check-row"><input type="radio" name="exp" value="Senior"> Senior</label>
+      </div>
+    </div>
+    <div class="output">
+      Interests: <strong id="interestOut">None selected</strong> ·
+      Experience: <strong id="expOut">None selected</strong>
+    </div>
+  </section>
+
+  <!-- 4. DROPDOWNS -->
+  <section class="card" id="selects">
+    <h2><span class="num">04</span> Dropdowns</h2>
+    <p class="hint">Check default value, disabled option, and selection change.</p>
+    <div class="grid-2">
+      <div class="field">
+        <label for="env">Environment</label>
+        <select id="env">
+          <option value="">— Select —</option>
+          <option>Development</option>
+          <option>Staging</option>
+          <option>Production</option>
+          <option value="legacy" disabled>Legacy (disabled)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="browser">Browser</label>
+        <select id="browser">
+          <option>Chrome</option>
+          <option>Firefox</option>
+          <option>Safari</option>
+          <option>Edge</option>
+        </select>
+      </div>
+    </div>
+    <div class="output">
+      Environment: <strong id="envOut">none</strong> · Browser: <strong id="browserOut">Chrome</strong>
+    </div>
+  </section>
+
+  <!-- 5. ALERTS & MODALS -->
+  <section class="card" id="alerts">
+    <h2><span class="num">05</span> Alerts &amp; Modals</h2>
+    <p class="hint">Native alert/confirm dialogs and a custom modal (close via button, backdrop or ESC).</p>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="alertBtn">Show alert</button>
+      <button class="btn btn-secondary" id="confirmBtn">Show confirm</button>
+      <button class="btn btn-danger" id="modalBtn">Open modal</button>
+    </div>
+  </section>
+
+  <!-- 6. TABLE -->
+  <section class="card" id="table">
+    <h2><span class="num">06</span> Data Table</h2>
+    <p class="hint">Filter rows, click headers to sort, click a row to select it.</p>
+    <div class="table-tools">
+      <input id="filterInput" type="text" placeholder="Filter by title or status…">
+    </div>
+    <table id="bugTable">
+      <thead>
+        <tr>
+          <th data-sort="id">ID ↕</th>
+          <th data-sort="title">Title ↕</th>
+          <th data-sort="severity">Severity ↕</th>
+          <th data-sort="status">Status ↕</th>
+        </tr>
+      </thead>
+      <tbody id="bugTbody"></tbody>
+    </table>
+  </section>
+
+  <!-- 7. DRAG & DROP -->
+  <section class="card" id="dnd">
+    <h2><span class="num">07</span> Drag &amp; Drop</h2>
+    <p class="hint">Drag chips from the left box into the drop zone. Drag them back to undo.</p>
+    <div class="dnd">
+      <div>
+        <p class="hint" style="margin-bottom:6px"><strong>Available items</strong></p>
+        <div class="chipbox" id="chipSource">
+          <span class="chip" draggable="true" data-id="c1">Login test</span>
+          <span class="chip" draggable="true" data-id="c2">Cart test</span>
+          <span class="chip" draggable="true" data-id="c3">Checkout test</span>
+          <span class="chip" draggable="true" data-id="c4">Logout test</span>
+        </div>
+      </div>
+      <div>
+        <p class="hint" style="margin-bottom:6px"><strong>Drop zone</strong></p>
+        <div class="dropzone" id="dropzone">
+          <p class="drop-hint" id="dropHint">Drop items here</p>
+        </div>
+      </div>
+    </div>
+    <div class="btn-row" style="margin-top:12px">
+      <button class="btn btn-secondary" id="resetDnd">Reset drag &amp; drop</button>
+    </div>
+  </section>
+
+  <!-- 8. TABS -->
+  <section class="card" id="tabs">
+    <h2><span class="num">08</span> Tabs</h2>
+    <p class="hint">Click each tab and verify only one panel is visible at a time.</p>
+    <div class="tabs" role="tablist">
+      <button class="tab active" role="tab" aria-selected="true" data-target="tab-overview">Overview</button>
+      <button class="tab" role="tab" aria-selected="false" data-target="tab-details">Details</button>
+      <button class="tab" role="tab" aria-selected="false" data-target="tab-history">History</button>
+    </div>
+    <div class="panel active" id="tab-overview">
+      <p><strong>Overview:</strong> This panel shows the summary of the selected test run.</p>
+    </div>
+    <div class="panel" id="tab-details">
+      <p><strong>Details:</strong> This panel shows detailed information about each test case.</p>
+    </div>
+    <div class="panel" id="tab-history">
+      <p><strong>History:</strong> This panel shows the previous executions and their results.</p>
+    </div>
+  </section>
+
+  <!-- 9. SLIDER & PROGRESS -->
+  <section class="card" id="slider">
+    <h2><span class="num">09</span> Slider &amp; Progress</h2>
+    <p class="hint">Move the slider and run the animated progress test.</p>
+    <div class="slider-row">
+      <input type="range" id="range" min="0" max="100" value="35">
+      <strong id="rangeVal" style="min-width:46px;text-align:right">35%</strong>
+    </div>
+    <div class="progress"><div id="progressBar" style="width:35%"></div></div>
+    <div class="btn-row" style="margin-top:12px">
+      <button class="btn btn-primary" id="runProgress">Run progress test</button>
+      <button class="btn btn-secondary" id="resetProgress">Reset</button>
+    </div>
+  </section>
+
+  <!-- 10. FILE UPLOAD -->
+  <section class="card" id="upload">
+    <h2><span class="num">10</span> File Upload</h2>
+    <p class="hint">Select a file and verify the displayed name and size.</p>
+    <div class="field">
+      <label for="fileInput">Choose a file</label>
+      <input type="file" id="fileInput">
+    </div>
+    <div class="output">Selected file: <strong id="fileOut">No file selected</strong></div>
+  </section>
+
+  <!-- 11. EDGE CASES -->
+  <section class="card" id="edge">
+    <h2><span class="num">11</span> Edge Cases</h2>
+    <p class="hint">Negative tests: broken image and long unbroken text.</p>
+    <div class="grid-2">
+      <div>
+        <p class="hint" style="margin-bottom:6px"><strong>Broken image</strong></p>
+        <img src="does-not-exist.png" alt="Broken image test" id="brokenImg" class="edge-img">
+        <div class="img-fallback" id="imgFallback">Image failed to load — expected in this negative test</div>
+      </div>
+      <div>
+        <p class="hint" style="margin-bottom:6px"><strong>Long unbroken text</strong></p>
+        <div class="long-text">https://example.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- MODAL -->
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <h3 id="modalTitle">Confirm action</h3>
+    <p>This is a test modal. Close it with the buttons below, by clicking the backdrop, or by pressing ESC.</p>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="modalOk">Confirm</button>
+      <button class="btn btn-secondary" id="modalClose">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- TEST LOG -->
+<aside id="logPanel">
+  <div class="log-head">
+    <span>Test Log</span>
+    <span>
+      <button id="logClear" type="button">Clear</button>
+      <button id="logToggle" type="button">Collapse</button>
+    </span>
+  </div>
+  <ul id="logList"></ul>
+</aside>
+
+<script>
+/* ============ HELPERS ============ */
+const logList = document.getElementById('logList');
+const logPanel = document.getElementById('logPanel');
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function log(msg, type = 'info'){
+  const li = document.createElement('li');
+  li.className = 'log-' + type;
+  const time = new Date().toLocaleTimeString([], {hour12:false});
+  li.innerHTML = `<span class="t">${time}</span>${escapeHtml(msg)}`;
+  logList.prepend(li);
+  while (logList.children.length > 60) logList.lastElementChild.remove();
+}
+
+document.getElementById('logClear').onclick = () => { logList.innerHTML = ''; };
+document.getElementById('logToggle').onclick = () => {
+  logPanel.classList.toggle('collapsed');
+  document.getElementById('logToggle').textContent =
+    logPanel.classList.contains('collapsed') ? 'Expand' : 'Collapse';
+};
+
+/* ============ 1. FORM VALIDATION ============ */
+const form = document.getElementById('signupForm');
+const formMsg = document.getElementById('formMsg');
+
+function setError(fieldId, msg){
+  const err = document.getElementById('err-' + fieldId);
+  const input = document.getElementById(fieldId);
+  err.textContent = msg || '';
+  input.classList.toggle('invalid', !!msg);
+}
+
+function validateForm(){
+  const errs = {};
+  const name = document.getElementById('fullname').value.trim();
+  const email = document.getElementById('email').value.trim();
+  const pw = document.getElementById('password').value;
+  const confirm = document.getElementById('confirm').value;
+
+  if (!name) errs.fullname = 'Full name is required.';
+  else if (name.length < 2) errs.fullname = 'Name must be at least 2 characters.';
+
+  if (!email) errs.email = 'Email is required.';
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errs.email = 'Enter a valid email address.';
+
+  if (!pw) errs.password = 'Password is required.';
+  else if (pw.length < 8) errs.password = 'Password must be at least 8 characters.';
+
+  if (!confirm) errs.confirm = 'Please confirm your password.';
+  else if (confirm !== pw) errs.confirm = 'Passwords do not match.';
+
+  return errs;
+}
+
+form.addEventListener('submit', e => {
+  e.preventDefault();
+  const errs = validateForm();
+  ['fullname','email','password','confirm'].forEach(f => setError(f, errs[f]));
+
+  const keys = Object.keys(errs);
+  if (keys.length){
+    formMsg.textContent = `Form invalid — ${keys.length} error(s). Check the highlighted fields.`;
+    formMsg.className = 'form-msg err';
+    log(`Form submit blocked: ${keys.length} validation error(s)`, 'error');
+  } else {
+    formMsg.textContent = '✓ Form valid — account created successfully.';
+    formMsg.className = 'form-msg ok';
+    log('Form submitted successfully (all fields valid)', 'ok');
+    form.reset();
+  }
+});
+
+form.addEventListener('input', e => {
+  if (e.target.id && document.getElementById('err-' + e.target.id)) setError(e.target.id, '');
+});
+
+document.getElementById('resetForm').addEventListener('click', () => {
+  ['fullname','email','password','confirm'].forEach(f => setError(f, ''));
+  formMsg.textContent = '';
+  log('Form reset');
+});
+
+/* ============ 2. BUTTONS ============ */
+let clicks = 0, dbls = 0;
+const clickCount = document.getElementById('clickCount');
+const dblCount = document.getElementById('dblCount');
+
+document.getElementById('primaryBtn').addEventListener('click', () => {
+  clicks++;
+  clickCount.textContent = clicks;
+  log(`Primary button clicked (${clicks})`);
+});
+
+document.getElementById('secondaryBtn').addEventListener('click', () => {
+  log('Secondary button clicked');
+});
+
+document.getElementById('dblBtn').addEventListener('dblclick', () => {
+  dbls++;
+  dblCount.textContent = dbls;
+  log(`Double-click detected (${dbls})`);
+});
+
+const loadingBtn = document.getElementById('loadingBtn');
+loadingBtn.addEventListener('click', () => {
+  loadingBtn.disabled = true;
+  loadingBtn.textContent = 'Loading…';
+  log('Loading button clicked — button disabled');
+  setTimeout(() => {
+    loadingBtn.disabled = false;
+    loadingBtn.textContent = 'Load data';
+    log('Loading finished — button re-enabled', 'ok');
+  }, 1500);
+});
+
+/* ============ 3. CHECKBOXES & RADIOS ============ */
+const interestBoxes = document.querySelectorAll('.interest');
+const interestOut = document.getElementById('interestOut');
+const expOut = document.getElementById('expOut');
+
+function updateInterests(){
+  const sel = [...interestBoxes].filter(b => b.checked).map(b => b.value);
+  interestOut.textContent = sel.length ? sel.join(', ') : 'None selected';
+  log('Interests changed: ' + (sel.length ? sel.join(', ') : 'none'));
+}
+interestBoxes.forEach(b => b.addEventListener('change', updateInterests));
+
+document.querySelectorAll('input[name="exp"]').forEach(r => {
+  r.addEventListener('change', () => {
+    expOut.textContent = r.value;
+    log('Experience selected: ' + r.value);
+  });
+});
+
+/* ============ 4. DROPDOWNS ============ */
+document.getElementById('env').addEventListener('change', e => {
+  document.getElementById('envOut').textContent = e.target.value || 'none';
+  log('Environment changed: ' + (e.target.value || 'none'));
+});
+document.getElementById('browser').addEventListener('change', e => {
+  document.getElementById('browserOut').textContent = e.target.value;
+  log('Browser changed: ' + e.target.value);
+});
+
+/* ============ 5. ALERTS & MODALS ============ */
+const modalBackdrop = document.getElementById('modalBackdrop');
+
+document.getElementById('alertBtn').addEventListener('click', () => {
+  alert('This is a test alert.');
+  log('Alert dialog shown');
+});
+
+document.getElementById('confirmBtn').addEventListener('click', () => {
+  const r = confirm('Proceed with the test?');
+  log('Confirm result: ' + (r ? 'OK' : 'Cancel'), r ? 'ok' : 'info');
+});
+
+document.getElementById('modalBtn').addEventListener('click', () => {
+  modalBackdrop.classList.add('open');
+  log('Modal opened');
+});
+document.getElementById('modalClose').addEventListener('click', () => {
+  modalBackdrop.classList.remove('open');
+  log('Modal closed (Cancel)');
+});
+document.getElementById('modalOk').addEventListener('click', () => {
+  modalBackdrop.classList.remove('open');
+  log('Modal confirmed (OK)', 'ok');
+});
+modalBackdrop.addEventListener('click', e => {
+  if (e.target === modalBackdrop){
+    modalBackdrop.classList.remove('open');
+    log('Modal closed (backdrop click)');
+  }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && modalBackdrop.classList.contains('open')){
+    modalBackdrop.classList.remove('open');
+    log('Modal closed (ESC)');
+  }
+});
+
+/* ============ 6. DATA TABLE ============ */
+const bugData = [
+  {id:1, title:'Cart badge shows wrong count', severity:'High', status:'Open'},
+  {id:2, title:'Login button unresponsive on mobile', severity:'High', status:'Open'},
+  {id:3, title:'Product image does not match item', severity:'Medium', status:'Open'},
+  {id:4, title:'Checkout total missing tax', severity:'High', status:'Fixed'},
+  {id:5, title:'Sort by price returns wrong order', severity:'Medium', status:'Open'},
+  {id:6, title:'Password field allows 3 characters', severity:'Low', status:'Open'},
+  {id:7, title:'Footer link opens in same tab', severity:'Low', status:'Fixed'}
+];
+
+const tbody = document.getElementById('bugTbody');
+const filterInput = document.getElementById('filterInput');
+let sortKey = 'id', sortDir = 1;
+
+const sevRank = s => ({High:3, Medium:2, Low:1}[s] || 0);
+
+function renderTable(){
+  const q = filterInput.value.trim().toLowerCase();
+  let rows = bugData.filter(b =>
+    b.title.toLowerCase().includes(q) || b.status.toLowerCase().includes(q)
+  );
+
+  rows.sort((a, b) => {
+    let av, bv;
+    if (sortKey === 'severity'){ av = sevRank(a.severity); bv = sevRank(b.severity); }
+    else { av = a[sortKey]; bv = b[sortKey]; }
+    if (typeof av === 'string') return av.localeCompare(bv) * sortDir;
+    return (av - bv) * sortDir;
+  });
+
+  if (!rows.length){
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#9ca3af">No matching records</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = rows.map(b => `
+    <tr data-id="${b.id}">
+      <td>#${b.id}</td>
+      <td>${escapeHtml(b.title)}</td>
+      <td><span class="badge badge-${b.severity.toLowerCase()}">${b.severity}</span></td>
+      <td><span class="badge badge-${b.status.toLowerCase()}">${b.status}</span></td>
+    </tr>`).join('');
+}
+
+document.querySelectorAll('#bugTable th[data-sort]').forEach(th => {
+  th.addEventListener('click', () => {
+    const key = th.dataset.sort;
+    if (sortKey === key) sortDir *= -1;
+    else { sortKey = key; sortDir = 1; }
+    renderTable();
+    log(`Table sorted by "${key}" (${sortDir === 1 ? 'ascending' : 'descending'})`);
+  });
+});
+
+filterInput.addEventListener('input', () => {
+  renderTable();
+  log('Table filtered: "' + filterInput.value + '"');
+});
+
+tbody.addEventListener('click', e => {
+  const tr = e.target.closest('tr');
+  if (!tr || !tr.dataset.id) return;
+  tbody.querySelectorAll('tr').forEach(r => r.classList.remove('selected'));
+  tr.classList.add('selected');
+  log('Table row selected: #' + tr.dataset.id);
+});
+
+renderTable();
+
+/* ============ 7. DRAG & DROP ============ */
+const dropzone = document.getElementById('dropzone');
+const chipSource = document.getElementById('chipSource');
+const dropHint = document.getElementById('dropHint');
+let draggedChip = null;
+
+document.querySelectorAll('.chip').forEach(chip => {
+  chip.addEventListener('dragstart', e => {
+    draggedChip = chip;
+    chip.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', chip.dataset.id);
+  });
+  chip.addEventListener('dragend', () => {
+    chip.classList.remove('dragging');
+    draggedChip = null;
+    dropzone.classList.remove('over');
+    updateDropHint();
+  });
+});
+
+dropzone.addEventListener('dragover', e => {
+  e.preventDefault();
+  dropzone.classList.add('over');
+});
+dropzone.addEventListener('dragleave', e => {
+  if (!dropzone.contains(e.relatedTarget)) dropzone.classList.remove('over');
+});
+dropzone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropzone.classList.remove('over');
+  if (draggedChip){
+    dropzone.appendChild(draggedChip);
+    log(`Dropped "${draggedChip.textContent}" into the drop zone`, 'ok');
+  }
+  updateDropHint();
+});
+
+chipSource.addEventListener('dragover', e => e.preventDefault());
+chipSource.addEventListener('drop', e => {
+  e.preventDefault();
+  if (draggedChip){
+    chipSource.appendChild(draggedChip);
+    log(`Returned "${draggedChip.textContent}" to the source list`);
+  }
+  updateDropHint();
+});
+
+function updateDropHint(){
+  const count = dropzone.querySelectorAll('.chip').length;
+  dropHint.style.display = count ? 'none' : 'block';
+}
+
+document.getElementById('resetDnd').addEventListener('click', () => {
+  dropzone.querySelectorAll('.chip').forEach(c => chipSource.appendChild(c));
+  updateDropHint();
+  log('Drag & drop reset');
+});
+
+/* ============ 8. TABS ============ */
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => {
+      t.classList.remove('active');
+      t.setAttribute('aria-selected', 'false');
+    });
+    tab.classList.add('active');
+    tab.setAttribute('aria-selected', 'true');
+
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.getElementById(tab.dataset.target).classList.add('active');
+
+    log('Tab opened: ' + tab.textContent);
+  });
+});
+
+/* ============ 9. SLIDER & PROGRESS ============ */
+const range = document.getElementById('range');
+const rangeVal = document.getElementById('rangeVal');
+const progressBar = document.getElementById('progressBar');
+let progressTimer = null;
+
+function setProgress(v){
+  range.value = v;
+  rangeVal.textContent = v + '%';
+  progressBar.style.width = v + '%';
+}
+
+range.addEventListener('input', () => {
+  setProgress(Number(range.value));
+  log('Slider moved to ' + range.value + '%');
+});
+
+document.getElementById('runProgress').addEventListener('click', () => {
+  if (progressTimer) return;
+  log('Progress test started');
+  let v = 0;
+  setProgress(0);
+  progressTimer = setInterval(() => {
+    v += 5;
+    setProgress(v);
+    if (v >= 100){
+      clearInterval(progressTimer);
+      progressTimer = null;
+      log('Progress test finished at 100%', 'ok');
+    }
+  }, 60);
+});
+
+document.getElementById('resetProgress').addEventListener('click', () => {
+  if (progressTimer){ clearInterval(progressTimer); progressTimer = null; }
+  setProgress(0);
+  log('Progress reset');
+});
+
+/* ============ 10. FILE UPLOAD ============ */
+document.getElementById('fileInput').addEventListener('change', e => {
+  const f = e.target.files[0];
+  const out = document.getElementById('fileOut');
+  if (f){
+    out.textContent = `${f.name} (${(f.size / 1024).toFixed(1)} KB)`;
+    log('File selected: ' + f.name, 'ok');
+  } else {
+    out.textContent = 'No file selected';
+    log('File selection cleared');
+  }
+});
+
+/* ============ 11. EDGE CASES ============ */
+const brokenImg = document.getElementById('brokenImg');
+brokenImg.addEventListener('error', () => {
+  brokenImg.style.display = 'none';
+  document.getElementById('imgFallback').style.display = 'block';
+  log('Broken image detected — image failed to load (expected)', 'error');
+});
+
+/* ============ WELCOME ============ */
+log('PixelForm QA demo loaded — start testing!', 'ok');
+</script>
+</body>
+</html>

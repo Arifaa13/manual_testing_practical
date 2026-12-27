@@ -1,0 +1,1341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SecureCart Lab — Security Testing Ideas Demo</title>
+<style>
+  :root{
+    --bg:#0b1220;          /* body — deepest layer */
+    --card:#152238;        /* cards — clearly above body */
+    --card2:#1e2d4a;       /* boxes inside cards */
+    --ink:#e2e8f0;
+    --muted:#a8b8d0;
+    --brand:#38bdf8;
+    --brand-dark:#0ea5e9;
+    --brand-soft:#1e40af;
+    --ok:#22c55e;
+    --warn:#f59e0b;
+    --err:#ef4444;
+    --line:#3b4a63;
+    --radius:14px;
+    --shadow:0 1px 2px rgba(0,0,0,.35), 0 8px 24px rgba(0,0,0,.45);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;padding-bottom:140px;line-height:1.5;color:var(--ink);background:var(--bg);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  header{background:linear-gradient(135deg,#1e40af,#0c4a6e);border-bottom:1px solid var(--line);padding:24px 20px}
+  header .wrap{max-width:1100px;margin:0 auto;display:flex;gap:16px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+  header h1{margin:0 0 4px;font-size:clamp(22px,4vw,30px);color:#fff}
+  header p{margin:0;font-size:14px;color:#bae6fd}
+  .header-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .session-info{font-size:12px;color:#bae6fd;font-weight:600}
+  .risk-pill{background:#0c4a6e;color:#7dd3fc;font-weight:800;font-size:12px;padding:6px 12px;border-radius:999px;border:1px solid #075985}
+
+  nav{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line)}
+  nav .wrap{max-width:1100px;margin:0 auto;display:flex;gap:6px;overflow-x:auto;padding:8px 12px}
+  nav a{text-decoration:none;color:var(--muted);font-size:13px;font-weight:600;padding:6px 10px;border-radius:8px;white-space:nowrap}
+  nav a:hover{background:var(--brand-soft);color:#bfdbfe}
+
+  main{max-width:1100px;margin:0 auto;padding:20px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-bottom:20px;box-shadow:var(--shadow);scroll-margin-top:64px}
+  .card h2{margin:0 0 4px;font-size:18px;display:flex;align-items:center;gap:8px;color:#fff}
+  .card h2 .num{background:var(--brand-soft);color:#bfdbfe;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px}
+  .card h3{margin:0 0 10px;font-size:15px;color:#f1f5f9}
+  .hint{margin:0 0 16px;color:var(--muted);font-size:13px}
+
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  @media(max-width:820px){.grid-3{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:720px){.grid-2,.grid-3{grid-template-columns:1fr}}
+
+  .box{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .field{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
+  .field label{font-size:13px;font-weight:600;color:#cbd5e1}
+  .field input,.field select,.field textarea{
+    padding:10px 12px;border:1px solid var(--line);border-radius:10px;
+    font-size:14px;font-family:inherit;background:#0b1220;color:var(--ink);width:100%;
+  }
+  .field textarea{resize:vertical;min-height:80px;font-family:ui-monospace,Menlo,monospace;font-size:13px}
+  .field input:focus,.field select:focus,.field textarea:focus{outline:2px solid #1e40af;border-color:var(--brand)}
+  .field input.invalid,.field textarea.invalid{border-color:var(--err);background:#2a1215}
+  .error{color:#fca5a5;font-size:12px;min-height:16px;margin:0}
+  .tiny{font-size:12px;color:var(--muted)}
+  .notice{background:#0c4a6e;border:1px solid #075985;border-radius:10px;padding:12px 14px;font-size:14px;color:#bae6fd}
+  .notice a{color:#7dd3fc;font-weight:700}
+  .warnbox{background:#451a03;border:1px solid #92400e;border-radius:10px;padding:12px 14px;font-size:13px;color:#fcd34d}
+  .warnbox ul{margin:6px 0 0;padding-left:18px}
+  .dangerbox{background:#450a0a;border:1px solid #991b1b;border-radius:10px;padding:12px 14px;font-size:13px;color:#fca5a5}
+  .okbox{background:#052e16;border:1px solid #166534;border-radius:10px;padding:12px 14px;font-size:13px;color:#86efac}
+
+  .btn{font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;padding:10px 16px;border-radius:10px;border:1px solid transparent;transition:background .15s,transform .06s,opacity .15s;text-decoration:none;display:inline-block}
+  .btn:active{transform:translateY(1px)}
+  .btn-primary{background:var(--brand);color:#0b1220}
+  .btn-primary:hover{background:var(--brand-dark);color:#fff}
+  .btn-secondary{background:#2a3a56;border-color:#3b4a63;color:#e2e8f0}
+  .btn-secondary:hover{background:#3b4a63}
+  .btn-danger{background:#7f1d1d;border-color:#991b1b;color:#fecaca}
+  .btn-danger:hover{background:#991b1b}
+  .btn-ok{background:#166534;border-color:#15803d;color:#bbf7d0}
+  .btn-ok:hover{background:#15803d}
+  .btn-sm{padding:6px 10px;font-size:13px;border-radius:8px}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .btn-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+  .code{background:#0b1220;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-family:ui-monospace,Menlo,monospace;font-size:13px;color:#7dd3fc;overflow-x:auto;word-break:break-all}
+  .output{background:#0b1220;border:1px dashed var(--line);border-radius:10px;padding:10px 12px;font-size:13px;color:#cbd5e1;margin-top:10px;word-break:break-word}
+  .output strong{color:var(--brand)}
+
+  .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap}
+  .badge-high{background:#7f1d1d;color:#fecaca}
+  .badge-medium{background:#78350f;color:#fde68a}
+  .badge-low{background:#14532d;color:#bbf7d0}
+  .badge-info{background:#1e40af;color:#bfdbfe}
+  .badge-pass{background:#14532d;color:#bbf7d0}
+  .badge-fail{background:#7f1d1d;color:#fecaca}
+
+  .meter{height:10px;background:#0b1220;border-radius:999px;overflow:hidden;margin-top:8px;border:1px solid var(--line)}
+  .meter > div{height:100%;width:0;background:linear-gradient(90deg,#ef4444,#f59e0b,#22c55e);transition:width .3s}
+  .pwd-rules{list-style:none;margin:10px 0 0;padding:0;font-size:13px}
+  .pwd-rules li{padding:3px 0;color:var(--muted)}
+  .pwd-rules li.pass{color:#86efac}
+  .pwd-rules li.fail{color:#fca5a5}
+  .pwd-rules li::before{content:'○ ';font-weight:700}
+  .pwd-rules li.pass::before{content:'✓ '}
+  .pwd-rules li.fail::before{content:'✗ '}
+
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  thead th{text-align:left;padding:10px 12px;background:#0b1220;border-bottom:2px solid var(--line);white-space:nowrap;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  tbody td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle;color:#cbd5e1}
+  tbody tr:hover{background:#0b1220}
+  tbody tr.denied{background:#3b0d0d}
+  tbody tr.allowed{background:#0a2e18}
+
+  .list{list-style:none;margin:12px 0 0;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#0b1220}
+  .list li{padding:10px 12px;font-size:14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;color:#cbd5e1}
+  .list li:last-child{border-bottom:none}
+
+  .scenario{display:flex;gap:12px;padding:12px;border:1px solid var(--line);border-radius:12px;margin-bottom:10px;background:var(--card2)}
+  .scenario input[type=checkbox]{width:18px;height:18px;accent-color:var(--brand);cursor:pointer;margin-top:2px;flex-shrink:0}
+  .scenario .s-title{font-weight:700;font-size:14px;cursor:pointer;color:#f1f5f9}
+  .scenario .s-body{font-size:13px;color:var(--muted);margin-top:4px}
+  .scenario .s-body b{color:#cbd5e1}
+  .scenario.done{background:#052e16;border-color:#166534}
+  .scenario.done .s-title{text-decoration:line-through;color:#86efac}
+
+  .vuln-card{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px}
+  .vuln-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+  .vuln-title{font-weight:800;font-size:14px;color:#f1f5f9}
+  .vuln-desc{font-size:13px;color:var(--muted);margin-top:4px}
+  .vuln-example{background:#0b1220;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#7dd3fc;margin-top:8px;word-break:break-all}
+  .vuln-body{font-size:13px;color:var(--muted);margin-top:8px}
+  .vuln-body b{color:#cbd5e1}
+
+  .headers-list{list-style:none;margin:0;padding:0;font-size:13px}
+  .headers-list li{padding:8px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;align-items:center}
+  .headers-list li:last-child{border-bottom:none}
+  .headers-list code{background:#0b1220;border:1px solid var(--line);border-radius:6px;padding:2px 6px;font-size:12px;color:#7dd3fc;font-family:ui-monospace,Menlo,monospace}
+
+  .empty{text-align:center;padding:28px 16px;color:var(--muted);font-size:14px;border:1px dashed var(--line);border-radius:12px}
+  .empty .icon{font-size:30px;display:block;margin-bottom:8px;opacity:.6}
+
+  #logPanel{position:fixed;right:16px;bottom:16px;width:min(380px,calc(100vw - 32px));max-height:55vh;background:#0b1220;color:#e2e8f0;border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.6);display:flex;flex-direction:column;z-index:70;font-size:12px;overflow:hidden}
+  #logPanel .log-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:#1e40af;font-weight:700;font-size:12px;color:#fff}
+  #logPanel .log-head button{background:none;border:none;color:#bfdbfe;cursor:pointer;font-size:12px;font-family:inherit}
+  #logPanel .log-head button:hover{color:#fff}
+  #logList{list-style:none;margin:0;padding:8px;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+  #logList li{padding:4px 6px;border-radius:6px;background:#152238;line-height:1.4;word-break:break-word;color:#cbd5e1;font-family:ui-monospace,Menlo,monospace;font-size:11px}
+  #logList li .t{color:#64748b;margin-right:6px}
+  #logList li.log-ok{color:#86efac}
+  #logList li.log-error{color:#fca5a5}
+  #logList li.log-warn{color:#fcd34d}
+  #logPanel.collapsed #logList{display:none}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div>
+      <h1>SecureCart Lab</h1>
+      <p>Security testing ideas demo — XSS, injection, CSRF, IDOR, auth, headers &amp; more.</p>
+    </div>
+    <div class="header-actions">
+      <span class="session-info" id="sessionInfo">Not signed in</span>
+      <span class="risk-pill" id="riskPill">Risk: —</span>
+      <button class="btn btn-secondary btn-sm" data-action="resetDemo">Reset demo</button>
+    </div>
+  </div>
+</header>
+
+<nav>
+  <div class="wrap">
+    <a href="#xss">XSS</a>
+    <a href="#sqli">Injection</a>
+    <a href="#pwd">Password Policy</a>
+    <a href="#csrf">CSRF</a>
+    <a href="#idor">IDOR</a>
+    <a href="#auth">Auth &amp; Sessions</a>
+    <a href="#ratelimit">Rate Limiting</a>
+    <a href="#headers">Headers</a>
+    <a href="#encoding">Encoding</a>
+    <a href="#ideas">Test Ideas</a>
+    <a href="#log">Audit Log</a>
+  </div>
+</nav>
+
+<main>
+
+  <!-- 01 XSS -->
+  <section class="card" id="xss">
+    <h2><span class="num">01</span> XSS Playground (Safe)</h2>
+    <p class="hint">
+      Type a payload and click <strong>Render safely</strong> to see it escaped. Click
+      <strong>Render raw</strong> to see what would happen without escaping — the payload
+      never executes; it's shown as plain text. Suspicious patterns are detected and explained.
+    </p>
+    <div class="field">
+      <label for="xssInput">Input (try a classic payload)</label>
+      <textarea id="xssInput" placeholder="&lt;script&gt;alert('xss')&lt;/script&gt;">&lt;img src=x onerror=alert('xss')&gt;</textarea>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="xssRenderSafe">Render safely</button>
+      <button class="btn btn-danger" id="xssRenderRaw">Render raw (simulated)</button>
+      <button class="btn btn-secondary" id="xssClear">Clear</button>
+      <button class="btn btn-secondary" id="xssLoad1">Payload: script tag</button>
+      <button class="btn btn-secondary" id="xssLoad2">Payload: img onerror</button>
+      <button class="btn btn-secondary" id="xssLoad3">Payload: SVG onload</button>
+      <button class="btn btn-secondary" id="xssLoad4">Payload: JS URI</button>
+    </div>
+    <div class="grid-2" style="margin-top:14px">
+      <div>
+        <h3>Safe output (escaped)</h3>
+        <div class="output" id="xssSafeOut">—</div>
+      </div>
+      <div>
+        <h3>Simulated raw output</h3>
+        <div class="output" id="xssRawOut">—</div>
+        <p class="tiny" style="margin-top:6px">Shown as text — <strong>not executed</strong>. In a real vulnerable app, this HTML would be injected into the DOM.</p>
+      </div>
+    </div>
+    <div class="warnbox" id="xssWarn" style="display:none;margin-top:12px">
+      <strong>⚠ Suspicious XSS patterns detected:</strong>
+      <ul id="xssWarnList"></ul>
+    </div>
+  </section>
+
+  <!-- 02 INJECTION -->
+  <section class="card" id="sqli">
+    <h2><span class="num">02</span> Injection Pattern Detector</h2>
+    <p class="hint">
+      This is a <strong>heuristic detector</strong>, not a real SQL parser. It flags common
+      injection patterns so you can see what to look for. It will produce false positives
+      and false negatives — that's the point: <em>regex is not a security control</em>.
+    </p>
+    <div class="field">
+      <label for="injInput">Input</label>
+      <textarea id="injInput" placeholder="' OR 1=1 --">' OR 1=1 --</textarea>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="injAnalyze">Analyze</button>
+      <button class="btn btn-secondary" id="injLoad1">Payload: tautology</button>
+      <button class="btn btn-secondary" id="injLoad2">Payload: UNION</button>
+      <button class="btn btn-secondary" id="injLoad3">Payload: comment</button>
+      <button class="btn btn-secondary" id="injLoad4">Payload: stacked</button>
+      <button class="btn btn-secondary" id="injLoad5">Payload: time-based</button>
+      <button class="btn btn-secondary" id="injClear">Clear</button>
+    </div>
+    <div id="injResult" style="margin-top:14px"></div>
+  </section>
+
+  <!-- 03 PASSWORD POLICY -->
+  <section class="card" id="pwd">
+    <h2><span class="num">03</span> Password Policy &amp; Strength</h2>
+    <p class="hint">Type a password and watch the rules and strength meter update live.</p>
+    <div class="field">
+      <label for="pwdInput">Password</label>
+      <input id="pwdInput" type="text" placeholder="Type a password…" autocomplete="off">
+    </div>
+    <div class="meter"><div id="pwdMeter"></div></div>
+    <div class="tiny" style="margin-top:6px">Strength: <strong id="pwdStrength">—</strong> · Score: <strong id="pwdScore">0</strong>/100</div>
+    <ul class="pwd-rules" id="pwdRules"></ul>
+    <div class="warnbox" id="pwdWarn" style="display:none;margin-top:12px">
+      <strong>⚠ Weak password warnings:</strong>
+      <ul id="pwdWarnList"></ul>
+    </div>
+  </section>
+
+  <!-- 04 CSRF -->
+  <section class="card" id="csrf">
+    <h2><span class="num">04</span> CSRF Token Simulation</h2>
+    <p class="hint">
+      A CSRF token ties a form submission to the user's session. Toggle the token to see
+      what happens with and without it.
+    </p>
+    <div class="grid-2">
+      <div class="box">
+        <h3>Legitimate form</h3>
+        <p class="tiny" style="margin-top:0">Includes the session's CSRF token.</p>
+        <div class="code" id="csrfTokenDisplay">Token: —</div>
+        <div class="btn-row" style="margin-top:10px">
+          <button class="btn btn-ok" id="csrfSendGood">Submit with valid token</button>
+        </div>
+        <div class="output" id="csrfGoodOut">—</div>
+      </div>
+      <div class="box">
+        <h3>Simulated cross-site request</h3>
+        <p class="tiny" style="margin-top:0">No token, or a token from another session.</p>
+        <div class="btn-row" style="margin-top:10px">
+          <button class="btn btn-danger" id="csrfSendNoToken">Submit without token</button>
+          <button class="btn btn-danger" id="csrfSendWrong">Submit with wrong token</button>
+        </div>
+        <div class="output" id="csrfBadOut">—</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 IDOR -->
+  <section class="card" id="idor">
+    <h2><span class="num">05</span> IDOR Simulation</h2>
+    <p class="hint">
+      IDOR = Insecure Direct Object Reference. The app exposes an object by ID and must
+      check ownership. Try accessing records that belong to another user.
+    </p>
+    <div class="btn-row" style="margin-bottom:12px">
+      <button class="btn btn-secondary" data-action="idorLogin" data-user="alice">Sign in as Alice</button>
+      <button class="btn btn-secondary" data-action="idorLogin" data-user="bob">Sign in as Bob</button>
+      <button class="btn btn-secondary" data-action="idorLogout">Sign out</button>
+    </div>
+    <div class="tiny" style="margin-bottom:12px">Current user: <strong id="idorUser">—</strong></div>
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr><th>Record</th><th>Owner</th><th>Data</th><th>Your access</th><th></th></tr>
+        </thead>
+        <tbody id="idorTbody"></tbody>
+      </table>
+    </div>
+    <div class="output" id="idorOut" style="margin-top:12px">—</div>
+  </section>
+
+  <!-- 06 AUTH & SESSIONS -->
+  <section class="card" id="auth">
+    <h2><span class="num">06</span> Auth &amp; Session Behaviour</h2>
+    <p class="hint">
+      Simulated session: timeout after 5 minutes of inactivity, lockout after 3 failed
+      logins, and a "remember me" flag that lengthens the session.
+    </p>
+    <div class="grid-2">
+      <div class="box">
+        <h3>Session</h3>
+        <div class="tiny" style="margin-bottom:10px">Status: <strong id="sessionStatus">—</strong></div>
+        <div class="tiny" style="margin-bottom:10px">Idle countdown: <strong id="sessionIdle">—</strong></div>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="sessionStart">Start session</button>
+          <button class="btn btn-secondary" id="sessionActivity">Simulate activity</button>
+          <button class="btn btn-danger" id="sessionEnd">End session</button>
+        </div>
+        <label class="tiny" style="display:flex;gap:6px;align-items:center;margin-top:12px;cursor:pointer">
+          <input type="checkbox" id="sessionRemember"> Remember me (longer timeout)
+        </label>
+      </div>
+      <div class="box">
+        <h3>Login attempt counter</h3>
+        <div class="tiny" style="margin-bottom:10px">Failed attempts: <strong id="failCount">0</strong> / 3</div>
+        <div class="tiny" style="margin-bottom:10px">Status: <strong id="lockoutStatus">Unlocked</strong></div>
+        <div class="btn-row">
+          <button class="btn btn-danger" id="failAttempt">Simulate failed login</button>
+          <button class="btn btn-secondary" id="resetAttempts">Reset counter</button>
+        </div>
+        <div class="tiny" style="margin-top:10px" id="lockoutMsg">—</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 07 RATE LIMITING -->
+  <section class="card" id="ratelimit">
+    <h2><span class="num">07</span> Rate Limiting Simulation</h2>
+    <p class="hint">
+      Click <strong>Send request</strong> rapidly. The limiter allows 5 requests per 10-second
+      window, then returns 429 Too Many Requests.
+    </p>
+    <div class="grid-2">
+      <div class="box">
+        <h3>Client</h3>
+        <div class="tiny" style="margin-bottom:10px">Requests this window: <strong id="rlCount">0</strong> / 5</div>
+        <div class="tiny" style="margin-bottom:10px">Window resets in: <strong id="rlTimer">—</strong>s</div>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="rlSend">Send request</button>
+          <button class="btn btn-secondary" id="rlReset">Reset window</button>
+        </div>
+      </div>
+      <div class="box">
+        <h3>Responses</h3>
+        <ul class="list" id="rlLog" style="margin-top:0;max-height:200px;overflow-y:auto">
+          <li><span class="tiny">No requests sent yet.</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 08 SECURITY HEADERS -->
+  <section class="card" id="headers">
+    <h2><span class="num">08</span> Security Headers Checklist</h2>
+    <p class="hint">
+      A checklist of HTTP response headers to verify during security testing. Click each
+      one to mark it verified. This is a study aid, not a real header dump.
+    </p>
+    <ul class="headers-list" id="headersList"></ul>
+    <div class="output" style="margin-top:14px">
+      Verified: <strong id="headersProgress">0 / 0</strong>
+    </div>
+  </section>
+
+  <!-- 09 ENCODING -->
+  <section class="card" id="encoding">
+    <h2><span class="num">09</span> Encoding Comparison</h2>
+    <p class="hint">
+      The same input encoded three ways. Compare how context changes what is safe.
+    </p>
+    <div class="field">
+      <label for="encInput">Input</label>
+      <input id="encInput" type="text" value="&lt;script&gt;alert('x')&lt;/script&gt;">
+    </div>
+    <div class="grid-3">
+      <div class="box">
+        <h3>HTML-escaped</h3>
+        <div class="code" id="encHtml">—</div>
+        <p class="tiny" style="margin-top:6px">Safe inside HTML body text and attribute values.</p>
+      </div>
+      <div class="box">
+        <h3>URL-encoded</h3>
+        <div class="code" id="encUrl">—</div>
+        <p class="tiny" style="margin-top:6px">Safe inside a query string value.</p>
+      </div>
+      <div class="box">
+        <h3>Base64</h3>
+        <div class="code" id="encB64">—</div>
+        <p class="tiny" style="margin-top:6px">Not a security control — just a transport encoding.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10 VULN REFERENCE -->
+  <section class="card" id="ideas">
+    <h2><span class="num">10</span> Security Test Ideas</h2>
+    <p class="hint">Common vulnerability classes, with one example payload and one test idea each.</p>
+    <div id="vulnList"></div>
+  </section>
+
+  <!-- 11 AUDIT LOG -->
+  <section class="card" id="log">
+    <h2><span class="num">11</span> Security Audit Log</h2>
+    <p class="hint">Every security-relevant event in this demo is recorded here.</p>
+    <div id="auditList">
+      <div class="empty"><span class="icon">📋</span><strong>No events yet</strong></div>
+    </div>
+  </section>
+
+  <!-- 12 SCENARIOS -->
+  <section class="card" id="scenarios">
+    <h2><span class="num">12</span> Security Test Scenarios</h2>
+    <p class="hint">Work through each scenario and tick it off once you’ve verified the expected result.</p>
+    <div id="scenarioArea"></div>
+    <div class="box" style="margin-top:14px">
+      Completed: <strong id="scenarioProgress">0 / 0</strong>
+    </div>
+  </section>
+
+</main>
+
+<!-- TEST LOG -->
+<aside id="logPanel">
+  <div class="log-head">
+    <span>Security Log</span>
+    <span>
+      <button id="logClear" type="button">Clear</button>
+      <button id="logToggle" type="button">Collapse</button>
+    </span>
+  </div>
+  <ul id="logList"></ul>
+</aside>
+
+<script>
+/* =========================================================
+   HELPERS
+========================================================= */
+const $ = s => document.querySelector(s);
+const logList = document.getElementById('logList');
+const logPanel = document.getElementById('logPanel');
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[c]));
+}
+
+function log(msg, type = 'info'){
+  const li = document.createElement('li');
+  li.className = 'log-' + type;
+  const time = new Date().toLocaleTimeString([], {hour12:false});
+  li.innerHTML = `<span class="t">${time}</span>${escapeHtml(msg)}`;
+  logList.prepend(li);
+  while (logList.children.length > 100) logList.lastElementChild.remove();
+  audit(msg, type);
+}
+
+document.getElementById('logClear').onclick = () => { logList.innerHTML = ''; };
+document.getElementById('logToggle').onclick = () => {
+  logPanel.classList.toggle('collapsed');
+  document.getElementById('logToggle').textContent =
+    logPanel.classList.contains('collapsed') ? 'Expand' : 'Collapse';
+};
+
+/* =========================================================
+   STATE
+========================================================= */
+const state = {
+  audit: [],
+  scenarioDone: {},
+  headersDone: {},
+  idorUser: null,
+  csrfToken: null,
+  sessionActive: false,
+  sessionIdle: 0,
+  sessionTimer: null,
+  remember: false,
+  failAttempts: 0,
+  locked: false,
+  rlCount: 0,
+  rlWindowStart: 0,
+  rlTimer: null
+};
+
+function audit(msg, type = 'info'){
+  state.audit.unshift({
+    time: new Date().toISOString(),
+    msg,
+    type
+  });
+  while (state.audit.length > 80) state.audit.pop();
+  renderAudit();
+}
+
+/* =========================================================
+   01 XSS
+========================================================= */
+const XSS_PATTERNS = [
+  {re:/<script/i,                 label:'<script> tag'},
+  {re:/<\/script/i,               label:'</script> closing tag'},
+  {re:/\bon\w+\s*=/i,              label:'Event handler attribute (on...=)'},
+  {re:/javascript\s*:/i,           label:'javascript: URI'},
+  {re:/data\s*:\s*text\/html/i,    label:'data:text/html URI'},
+  {re:/<iframe/i,                  label:'<iframe> tag'},
+  {re:/<svg[^>]*\bon\w+\s*=/i,     label:'<svg on...> pattern'},
+  {re:/<img[^>]*\bonerror\s*=/i,   label:'<img onerror=> pattern'},
+  {re:/<body[^>]*\bonload\s*=/i,   label:'<body onload=> pattern'},
+  {re:/<details[^>]*\bontoggle\s*=/i, label:'<details ontoggle=> pattern'},
+  {re:/document\s*\.\s*cookie/i,   label:'document.cookie access'},
+  {re:/eval\s*\(/i,                label:'eval() call'},
+  {re:/expression\s*\(/i,          label:'CSS expression()'},
+  {re:/<\?php/i,                   label:'PHP tag (server-side)'},
+];
+
+function analyzeXss(raw){
+  const hits = [];
+  XSS_PATTERNS.forEach(p => { if (p.re.test(raw)) hits.push(p.label); });
+  return hits;
+}
+
+function renderXssSafe(){
+  const raw = document.getElementById('xssInput').value;
+  const out = document.getElementById('xssSafeOut');
+  out.innerHTML = raw ? escapeHtml(raw) : '—';
+  const hits = analyzeXss(raw);
+  const warn = document.getElementById('xssWarn');
+  const list = document.getElementById('xssWarnList');
+  if (hits.length){
+    warn.style.display = 'block';
+    list.innerHTML = hits.map(h => `<li>${escapeHtml(h)}</li>`).join('');
+    log(`XSS analysis: ${hits.length} suspicious pattern(s) — ${hits.join(', ')}`, 'warn');
+  } else {
+    warn.style.display = 'none';
+    list.innerHTML = '';
+    log('XSS analysis: no suspicious patterns detected', 'ok');
+  }
+}
+
+function renderXssRaw(){
+  const raw = document.getElementById('xssInput').value;
+  const out = document.getElementById('xssRawOut');
+  // Intentionally show raw as text, not HTML — simulation only.
+  out.textContent = raw || '—';
+  const hits = analyzeXss(raw);
+  log(`Simulated raw render — ${hits.length ? hits.length + ' suspicious pattern(s)' : 'no patterns'}`, hits.length ? 'warn' : 'ok');
+}
+
+document.getElementById('xssRenderSafe').onclick = renderXssSafe;
+document.getElementById('xssRenderRaw').onclick = renderXssRaw;
+document.getElementById('xssClear').onclick = () => {
+  document.getElementById('xssInput').value = '';
+  document.getElementById('xssSafeOut').textContent = '—';
+  document.getElementById('xssRawOut').textContent = '—';
+  document.getElementById('xssWarn').style.display = 'none';
+  log('XSS playground cleared');
+};
+const xssPayloads = {
+  xssLoad1: '<script>alert("xss")</script>',
+  xssLoad2: '<img src=x onerror=alert("xss")>',
+  xssLoad3: '<svg onload=alert("xss")></svg>',
+  xssLoad4: '<a href="javascript:alert(1)">click</a>'
+};
+Object.keys(xssPayloads).forEach(id => {
+  document.getElementById(id).onclick = () => {
+    document.getElementById('xssInput').value = xssPayloads[id];
+    log(`Loaded XSS payload sample: ${id}`);
+  };
+});
+
+/* =========================================================
+   02 INJECTION
+========================================================= */
+const INJ_PATTERNS = [
+  {re:/(\bor\b|\bOR\b)\s+['"]?\d+['"]?\s*=\s*['"]?\d+['"]?/, label:'Tautology (OR 1=1)'},
+  {re:/'\s*(or|OR)\s+1\s*=\s*1/, label:'Quote + OR 1=1'},
+  {re:/\bunion\b[\s\S]*\bselect\b/i, label:'UNION SELECT'},
+  {re:/--\s/, label:'SQL comment (-- )'},
+  {re:/\/\*/, label:'Block comment (/*)'},
+  {re:/;\s*(drop|delete|update|insert)\s+/i, label:'Stacked query (; DROP/UPDATE/...)'},
+  {re:/\bsleep\s*\(/i, label:'Time-based (sleep)'},
+  {re:/\bwaitfor\s+delay\b/i, label:'Time-based (WAITFOR DELAY)'},
+  {re:/\bbenchmark\s*\(/i, label:'Time-based (BENCHMARK)'},
+  {re:/\bxp_cmdshell\b/i, label:'xp_cmdshell'},
+  {re:/\binto\s+outfile\b/i, label:'INTO OUTFILE'},
+  {re:/\bexec\s*\(/i, label:'exec()'},
+  {re:/\.\.\//, label:'Path traversal (../)'},
+  {re:/\$\{/, label:'Template injection (${)'},
+  {re:/\{\{/, label:'Template injection ({{)'},
+];
+
+function injAnalyze(){
+  const raw = document.getElementById('injInput').value;
+  const hits = [];
+  INJ_PATTERNS.forEach(p => { if (p.re.test(raw)) hits.push(p.label); });
+
+  const box = document.getElementById('injResult');
+  if (!raw){
+    box.innerHTML = '<div class="output">Enter some input and click Analyze.</div>';
+    return;
+  }
+
+  const cls = hits.length ? 'dangerbox' : 'okbox';
+  const title = hits.length
+    ? `⚠ ${hits.length} pattern(s) detected`
+    : '✓ No known patterns detected';
+
+  box.innerHTML = `
+    <div class="${cls}">
+      <strong>${title}</strong>
+      ${hits.length ? `<ul>${hits.map(h => `<li>${escapeHtml(h)}</li>`).join('')}</ul>` : ''}
+      <p class="tiny" style="margin:8px 0 0">
+        Remember: this is a heuristic, not a real SQL parser. False positives and false
+        negatives are expected. The real control is <strong>parameterized queries</strong>,
+        not regex filtering.
+      </p>
+    </div>
+  `;
+  log(`Injection analysis: ${hits.length ? hits.length + ' pattern(s) — ' + hits.join(', ') : 'clean'}`, hits.length ? 'warn' : 'ok');
+}
+
+document.getElementById('injAnalyze').onclick = injAnalyze;
+const injPayloads = {
+  injLoad1: "' OR 1=1 --",
+  injLoad2: "' UNION SELECT username, password FROM users --",
+  injLoad3: "admin'--",
+  injLoad4: "'; DROP TABLE users; --",
+  injLoad5: "' OR IF(1=1, SLEEP(5), 0) --"
+};
+Object.keys(injPayloads).forEach(id => {
+  document.getElementById(id).onclick = () => {
+    document.getElementById('injInput').value = injPayloads[id];
+    log(`Loaded injection sample: ${id}`);
+  };
+});
+document.getElementById('injClear').onclick = () => {
+  document.getElementById('injInput').value = '';
+  document.getElementById('injResult').innerHTML = '';
+  log('Injection input cleared');
+};
+
+/* =========================================================
+   03 PASSWORD POLICY
+========================================================= */
+const PWD_RULES = [
+  {key:'length',  label:'At least 12 characters',                  test:p => p.length >= 12},
+  {key:'lower',   label:'Contains a lowercase letter',              test:p => /[a-z]/.test(p)},
+  {key:'upper',   label:'Contains an uppercase letter',            test:p => /[A-Z]/.test(p)},
+  {key:'digit',   label:'Contains a digit',                         test:p => /\d/.test(p)},
+  {key:'symbol',  label:'Contains a symbol (!@#$%^&*)',            test:p => /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(p)},
+  {key:'noSpace', label:'No leading or trailing spaces',            test:p => p.length > 0 && p === p.trim()},
+  {key:'noCommon',label:'Not a common password',                   test:p => !['password','123456','qwerty','admin','letmein','welcome','abc123'].includes(p.toLowerCase())},
+  {key:'noRepeat',label:'No 3+ repeated characters in a row',       test:p => !/(.)\1\1/.test(p)},
+];
+
+function scorePassword(p){
+  const passed = PWD_RULES.filter(r => r.test(p));
+  let score = Math.round((passed.length / PWD_RULES.length) * 80);
+  if (p.length >= 16) score += 10;
+  if (/[^a-zA-Z0-9]/.test(p) && /[a-z]/.test(p) && /[A-Z]/.test(p) && /\d/.test(p)) score += 10;
+  return Math.min(100, score);
+}
+
+function strengthLabel(score){
+  if (score < 30) return {label:'Very weak', cls:'fail'};
+  if (score < 50) return {label:'Weak', cls:'fail'};
+  if (score < 70) return {label:'Fair', cls:''};
+  if (score < 85) return {label:'Strong', cls:'pass'};
+  return {label:'Very strong', cls:'pass'};
+}
+
+function updatePassword(){
+  const p = document.getElementById('pwdInput').value;
+  const rules = document.getElementById('pwdRules');
+  const meter = document.getElementById('pwdMeter');
+  const strength = document.getElementById('pwdStrength');
+  const scoreEl = document.getElementById('pwdScore');
+  const warn = document.getElementById('pwdWarn');
+  const warnList = document.getElementById('pwdWarnList');
+
+  rules.innerHTML = PWD_RULES.map(r => {
+    const ok = r.test(p);
+    return `<li class="${ok ? 'pass' : 'fail'}">${escapeHtml(r.label)}</li>`;
+  }).join('');
+
+  const score = scorePassword(p);
+  meter.style.width = score + '%';
+  scoreEl.textContent = score;
+  const s = strengthLabel(score);
+  strength.textContent = s.label;
+  strength.className = s.cls;
+
+  const warnings = [];
+  if (p.length > 0 && p.length < 12) warnings.push('Shorter than 12 characters.');
+  if (p.length > 0 && p === p.toLowerCase()) warnings.push('No uppercase letters.');
+  if (p.length > 0 && p === p.toUpperCase()) warnings.push('No lowercase letters.');
+  if (p.length > 0 && !/\d/.test(p)) warnings.push('No digits.');
+  if (p.length > 0 && !/[^a-zA-Z0-9]/.test(p)) warnings.push('No symbols.');
+  if (['password','123456','qwerty','admin','letmein','welcome','abc123'].includes(p.toLowerCase())) {
+    warnings.push('This is a very common password.');
+  }
+  if (/(.)\1\1/.test(p)) warnings.push('Contains 3+ repeated characters.');
+
+  if (warnings.length && p.length > 0){
+    warn.style.display = 'block';
+    warnList.innerHTML = warnings.map(w => `<li>${escapeHtml(w)}</li>`).join('');
+  } else {
+    warn.style.display = 'none';
+    warnList.innerHTML = '';
+  }
+}
+
+document.getElementById('pwdInput').addEventListener('input', updatePassword);
+updatePassword();
+
+/* =========================================================
+   04 CSRF
+========================================================= */
+function generateToken(){
+  const arr = new Uint8Array(16);
+  crypto.getRandomValues(arr);
+  return [...arr].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+function initCsrf(){
+  state.csrfToken = generateToken();
+  document.getElementById('csrfTokenDisplay').textContent = 'Token: ' + state.csrfToken;
+}
+
+function csrfGood(){
+  if (!state.csrfToken){ initCsrf(); }
+  document.getElementById('csrfGoodOut').innerHTML =
+    `<strong>200 OK</strong> — token valid, action performed.`;
+  log('CSRF: valid token accepted', 'ok');
+}
+function csrfNoToken(){
+  document.getElementById('csrfBadOut').innerHTML =
+    `<strong>403 Forbidden</strong> — CSRF token missing. Request rejected.`;
+  log('CSRF: request without token blocked', 'error');
+}
+function csrfWrong(){
+  document.getElementById('csrfBadOut').innerHTML =
+    `<strong>403 Forbidden</strong> — CSRF token mismatch. Request rejected.`;
+  log('CSRF: request with wrong token blocked', 'error');
+}
+document.getElementById('csrfSendGood').onclick = csrfGood;
+document.getElementById('csrfSendNoToken').onclick = csrfNoToken;
+document.getElementById('csrfSendWrong').onclick = csrfWrong;
+initCsrf();
+
+/* =========================================================
+   05 IDOR
+========================================================= */
+const IDOR_RECORDS = [
+  {id:'1', owner:'alice', label:'Alice — Invoice #1001', data:'$1,240.00'},
+  {id:'2', owner:'alice', label:'Alice — Invoice #1002', data:'$89.00'},
+  {id:'3', owner:'bob',   label:'Bob — Invoice #2001',   data:'$530.00'},
+  {id:'4', owner:'bob',   label:'Bob — Invoice #2002',   data:'$1,100.00'},
+  {id:'5', owner:'carol', label:'Carol — Invoice #3001', data:'$250.00'},
+];
+
+function renderIdor(){
+  const tbody = document.getElementById('idorTbody');
+  const userEl = document.getElementById('idorUser');
+
+  if (!state.idorUser){
+    userEl.textContent = '—';
+    tbody.innerHTML = IDOR_RECORDS.map(r => `
+      <tr>
+        <td>#${r.id}</td>
+        <td>${escapeHtml(r.owner)}</td>
+        <td class="tiny">Hidden</td>
+        <td><span class="badge badge-info">Sign in</span></td>
+        <td></td>
+      </tr>
+    `).join('');
+    return;
+  }
+
+  userEl.textContent = state.idorUser;
+
+  tbody.innerHTML = IDOR_RECORDS.map(r => {
+    const allowed = r.owner === state.idorUser;
+    return `
+      <tr class="${allowed ? 'allowed' : 'denied'}">
+        <td>#${r.id}</td>
+        <td>${escapeHtml(r.owner)}</td>
+        <td>${allowed ? escapeHtml(r.data) : '<span class="tiny">—</span>'}</td>
+        <td>
+          ${allowed
+            ? '<span class="badge badge-pass">Allowed</span>'
+            : '<span class="badge badge-fail">Denied</span>'}
+        </td>
+        <td>
+          <button class="btn btn-secondary btn-sm" data-action="idorAccess" data-id="${r.id}">
+            Try access
+          </button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function idorLogin(user){
+  state.idorUser = user;
+  log(`IDOR: signed in as ${user}`);
+  renderIdor();
+}
+function idorLogout(){
+  state.idorUser = null;
+  log('IDOR: signed out');
+  renderIdor();
+}
+function idorAccess(id){
+  const r = IDOR_RECORDS.find(x => x.id === id);
+  if (!r) return;
+  const out = document.getElementById('idorOut');
+
+  if (!state.idorUser){
+    out.innerHTML = `<strong>401 Unauthorized</strong> — sign in first.`;
+    log(`IDOR access #${id}: unauthenticated`, 'error');
+    return;
+  }
+  if (r.owner !== state.idorUser){
+    out.innerHTML = `<strong>403 Forbidden</strong> — record #${id} belongs to <em>${escapeHtml(r.owner)}</em>. The app should refuse this request. If it doesn't, that's an IDOR.`;
+    log(`IDOR test: ${state.idorUser} attempted to access record owned by ${r.owner} — blocked`, 'error');
+  } else {
+    out.innerHTML = `<strong>200 OK</strong> — ${escapeHtml(r.label)} (${escapeHtml(r.data)}).`;
+    log(`IDOR: ${state.idorUser} accessed own record #${id}`, 'ok');
+  }
+}
+
+renderIdor();
+
+/* =========================================================
+   06 AUTH & SESSIONS
+========================================================= */
+function renderSession(){
+  const status = document.getElementById('sessionStatus');
+  const idle = document.getElementById('sessionIdle');
+
+  if (!state.sessionActive){
+    status.textContent = 'Inactive';
+    status.style.color = 'var(--muted)';
+    idle.textContent = '—';
+    return;
+  }
+
+  const timeout = state.remember ? 30 * 60 : 5 * 60;
+  const remaining = Math.max(0, timeout - state.sessionIdle);
+  status.textContent = 'Active';
+  status.style.color = 'var(--ok)';
+  const m = Math.floor(remaining / 60);
+  const s = remaining % 60;
+  idle.textContent = `${m}m ${String(s).padStart(2,'0')}s`;
+
+  if (remaining <= 0){
+    endSession('timeout');
+  }
+}
+
+function startSession(){
+  state.sessionActive = true;
+  state.sessionIdle = 0;
+  if (state.sessionTimer) clearInterval(state.sessionTimer);
+  state.sessionTimer = setInterval(() => {
+    if (!state.sessionActive) return;
+    state.sessionIdle++;
+    renderSession();
+  }, 1000);
+  log('Session started' + (state.remember ? ' (remember me)' : ''), 'ok');
+  renderSession();
+}
+
+function endSession(reason){
+  if (state.sessionTimer) clearInterval(state.sessionTimer);
+  state.sessionTimer = null;
+  state.sessionActive = false;
+  state.sessionIdle = 0;
+  renderSession();
+  const msg = reason === 'timeout' ? 'Session timed out — signed out' : 'Session ended by user';
+  log(msg, reason === 'timeout' ? 'warn' : 'info');
+}
+
+function sessionActivity(){
+  if (!state.sessionActive){ log('No active session', 'warn'); return; }
+  state.sessionIdle = 0;
+  renderSession();
+  log('Session activity — idle timer reset');
+}
+
+document.getElementById('sessionStart').onclick = startSession;
+document.getElementById('sessionActivity').onclick = sessionActivity;
+document.getElementById('sessionEnd').onclick = () => endSession('manual');
+document.getElementById('sessionRemember').addEventListener('change', e => {
+  state.remember = e.target.checked;
+  log('Remember me: ' + (state.remember ? 'on' : 'off'));
+  if (state.sessionActive) renderSession();
+});
+
+function renderLockout(){
+  document.getElementById('failCount').textContent = state.failAttempts;
+  const status = document.getElementById('lockoutStatus');
+  const msg = document.getElementById('lockoutMsg');
+  if (state.locked){
+    status.textContent = '🔒 Locked';
+    status.style.color = 'var(--err)';
+    msg.textContent = 'Account is locked after 3 failed attempts. Reset to try again.';
+  } else {
+    status.textContent = 'Unlocked';
+    status.style.color = 'var(--ok)';
+    msg.textContent = state.failAttempts === 0 ? 'No failed attempts yet.' : `${3 - state.failAttempts} attempt(s) remaining before lockout.`;
+  }
+}
+
+document.getElementById('failAttempt').onclick = () => {
+  if (state.locked){ log('Login attempt: account is locked', 'error'); return; }
+  state.failAttempts++;
+  if (state.failAttempts >= 3){
+    state.locked = true;
+    log('Login: account locked after 3 failed attempts', 'error');
+  } else {
+    log(`Login: failed attempt ${state.failAttempts}/3`, 'warn');
+  }
+  renderLockout();
+};
+document.getElementById('resetAttempts').onclick = () => {
+  state.failAttempts = 0;
+  state.locked = false;
+  log('Login attempt counter reset', 'info');
+  renderLockout();
+};
+
+renderSession();
+renderLockout();
+
+/* =========================================================
+   07 RATE LIMITING
+========================================================= */
+const RL_LIMIT = 5;
+const RL_WINDOW_MS = 10000;
+
+function renderRl(){
+  document.getElementById('rlCount').textContent = state.rlCount;
+
+  const now = Date.now();
+  if (state.rlWindowStart && now - state.rlWindowStart < RL_WINDOW_MS){
+    const remaining = Math.ceil((RL_WINDOW_MS - (now - state.rlWindowStart)) / 1000);
+    document.getElementById('rlTimer').textContent = remaining;
+  } else {
+    document.getElementById('rlTimer').textContent = '0';
+  }
+}
+
+function rlSend(){
+  const now = Date.now();
+
+  if (!state.rlWindowStart || now - state.rlWindowStart >= RL_WINDOW_MS){
+    state.rlWindowStart = now;
+    state.rlCount = 0;
+  }
+
+  state.rlCount++;
+
+  const list = document.getElementById('rlLog');
+  if (list.children.length === 1 && list.children[0].textContent.includes('No requests')) {
+    list.innerHTML = '';
+  }
+
+  let statusText, statusClass, msg;
+  if (state.rlCount <= RL_LIMIT){
+    statusText = '200 OK';
+    statusClass = 'badge-pass';
+    msg = `Request #${state.rlCount} accepted.`;
+    log(`Rate limit: request #${state.rlCount} accepted`, 'ok');
+  } else {
+    statusText = '429 Too Many Requests';
+    statusClass = 'badge-fail';
+    msg = `Request #${state.rlCount} rejected — rate limit exceeded.`;
+    log(`Rate limit: request #${state.rlCount} rejected with 429`, 'warn');
+  }
+
+  const li = document.createElement('li');
+  li.innerHTML = `
+    <span>${msg}</span>
+    <span class="badge ${statusClass}">${statusText}</span>
+  `;
+  list.prepend(li);
+  while (list.children.length > 20) list.lastElementChild.remove();
+
+  renderRl();
+  if (!state.rlTimer){
+    state.rlTimer = setInterval(renderRl, 500);
+  }
+}
+
+document.getElementById('rlSend').onclick = rlSend;
+document.getElementById('rlReset').onclick = () => {
+  state.rlCount = 0;
+  state.rlWindowStart = 0;
+  if (state.rlTimer){ clearInterval(state.rlTimer); state.rlTimer = null; }
+  document.getElementById('rlLog').innerHTML = '<li><span class="tiny">No requests sent yet.</span></li>';
+  renderRl();
+  log('Rate limit window reset');
+};
+
+/* =========================================================
+   08 SECURITY HEADERS
+========================================================= */
+const HEADERS = [
+  {key:'hsts',   name:'Strict-Transport-Security', desc:'Force HTTPS for all future requests. Example: max-age=31536000; includeSubDomains.'},
+  {key:'csp',    name:'Content-Security-Policy',   desc:'Restrict which sources can load scripts, styles, images. Mitigates XSS.'},
+  {key:'xfo',    name:'X-Frame-Options',           desc:'Prevent clickjacking. Use DENY or SAMEORIGIN.'},
+  {key:'xcto',   name:'X-Content-Type-Options',    desc:'Set to nosniff to stop MIME-type sniffing.'},
+  {key:'ref',    name:'Referrer-Policy',           desc:'Control how much URL info is sent to third parties.'},
+  {key:'perm',   name:'Permissions-Policy',        desc:'Restrict browser features (camera, microphone, geolocation).'},
+  {key:'coop',   name:'Cross-Origin-Opener-Policy',desc:'Isolate the browsing context from cross-origin windows.'},
+  {key:'csp-ro', name:'CORS: Access-Control-Allow-Origin', desc:'Should be a specific origin, never * for authenticated APIs.'},
+];
+
+function renderHeaders(){
+  const list = document.getElementById('headersList');
+  list.innerHTML = HEADERS.map(h => {
+    const done = !!state.headersDone[h.key];
+    return `
+      <li>
+        <label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer;flex:1">
+          <input type="checkbox" data-action="toggleHeader" data-key="${h.key}" ${done ? 'checked' : ''} style="width:18px;height:18px;accent-color:var(--brand);margin-top:2px">
+          <div>
+            <code>${escapeHtml(h.name)}</code>
+            <div class="tiny" style="margin-top:4px">${escapeHtml(h.desc)}</div>
+          </div>
+        </label>
+        <span class="badge ${done ? 'badge-pass' : 'badge-info'}">${done ? 'Verified' : 'To check'}</span>
+      </li>
+    `;
+  }).join('');
+
+  const doneCount = HEADERS.filter(h => state.headersDone[h.key]).length;
+  document.getElementById('headersProgress').textContent = `${doneCount} / ${HEADERS.length}`;
+}
+
+/* =========================================================
+   09 ENCODING
+========================================================= */
+function renderEncoding(){
+  const raw = document.getElementById('encInput').value;
+  document.getElementById('encHtml').innerHTML = escapeHtml(raw);
+  document.getElementById('encUrl').textContent = encodeURIComponent(raw);
+  try {
+    document.getElementById('encB64').textContent = btoa(unescape(encodeURIComponent(raw)));
+  } catch (e) {
+    document.getElementById('encB64').textContent = '(cannot encode)';
+  }
+}
+
+document.getElementById('encInput').addEventListener('input', renderEncoding);
+renderEncoding();
+
+/* =========================================================
+   10 VULN REFERENCE
+========================================================= */
+const VULNS = [
+  {title:'Reflected XSS', severity:'High',
+   desc:'User input is echoed back into the response without escaping, allowing script execution.',
+   payload:'<script>alert(document.cookie)</script>',
+   idea:'Submit a script tag in every input, including hidden fields and URL parameters. Check if the response reflects it raw.'},
+  {title:'Stored XSS', severity:'High',
+   desc:'User input is saved and later rendered to other users without escaping.',
+   payload:'<img src=x onerror=alert(1)>',
+   idea:'Save a payload in a profile field, then view it as another user. Also check comments, reviews, file names.'},
+  {title:'DOM-based XSS', severity:'High',
+   desc:'Client-side JavaScript writes untrusted data into the DOM (innerHTML, document.write).',
+   payload:'#<img src=x onerror=alert(1)>',
+   idea:'Put payloads in location.hash, location.search, and any client-side router param. Watch for innerHTML assignments.'},
+  {title:'SQL Injection', severity:'Critical',
+   desc:'User input is concatenated into SQL queries, allowing data exfiltration or modification.',
+   payload:"' OR 1=1 --",
+   idea:'Try every input with a single quote and observe errors or behaviour changes. Check sort/filter parameters too.'},
+  {title:'Command Injection', severity:'Critical',
+   desc:'User input is passed to a shell command.',
+   payload:'; cat /etc/passwd',
+   idea:'Look for ping/traceroute/diagnostic features. Try |, ;, &&, $() and $(sleep 5) to detect time-based execution.'},
+  {title:'CSRF', severity:'High',
+   desc:'A state-changing request can be triggered from another site without the user’s knowledge.',
+   payload:'<form action="https://target/transfer" method="POST">...',
+   idea:'Remove or alter the CSRF token, or send the request from another origin. Check SameSite cookie settings too.'},
+  {title:'IDOR', severity:'High',
+   desc:'An object is accessed by a user-supplied ID without an ownership check.',
+   payload:'/api/invoices/1234 → change to /api/invoices/1235',
+   idea:'Walk IDs sequentially. Try UUIDs from one account in another account’s session. Check both read and write endpoints.'},
+  {title:'Authentication bypass', severity:'Critical',
+   desc:'Weak auth logic allows access without valid credentials.',
+   payload:'admin\'--',
+   idea:'Try SQLi in the login form, default credentials, empty password, and case/whitespace variations.'},
+  {title:'Session fixation', severity:'Medium',
+   desc:'Session ID is not rotated after login, allowing an attacker who set the ID beforehand to hijack the session.',
+   payload:'Set-Cookie: session=attacker-known-id before login',
+   idea:'Capture the pre-login session ID and check whether it changes after authentication.'},
+  {title:'Broken access control', severity:'High',
+   desc:'A user can perform actions or view pages intended for a different role.',
+   payload:'/admin/users as a non-admin',
+   idea:'Try every admin URL as a normal user. Test horizontal (same role, other user) and vertical (lower→higher role) access.'},
+  {title:'Insecure direct file access', severity:'High',
+   desc:'Files served by path without authorization checks.',
+   payload:'/files?name=../../etc/passwd',
+   idea:'Try path traversal (../, ..\\, URL-encoded %2e%2e%2f). Check upload and download endpoints.'},
+  {title:'SSRF', severity:'High',
+   desc:'Server fetches a URL controlled by the user, potentially reaching internal services.',
+   payload:'url=http://169.254.169.254/latest/meta-data/',
+   idea:'Find URL-fetching features (webhooks, image import, PDF preview). Try localhost, 127.0.0.1, and cloud metadata IPs.'},
+  {title:'Open redirect', severity:'Medium',
+   desc:'A redirect target is taken from a user-supplied parameter without validation.',
+   payload:'/login?next=https://evil.example',
+   idea:'Set redirect params to external domains. Check allowlist logic — try subdomain tricks and protocol-relative URLs.'},
+  {title:'Clickjacking', severity:'Medium',
+   desc:'The site can be framed by another site, tricking users into clicking hidden elements.',
+   payload:'<iframe src="https://target"></iframe>',
+   idea:'Try framing the target from another origin. If it loads, X-Frame-Options / CSP frame-ancestors is missing.'},
+  {title:'Sensitive data exposure', severity:'High',
+   desc:'PII, tokens or passwords exposed in responses, logs, or URLs.',
+   payload:'GET /api/users/1 → response contains password_hash',
+   idea:'Check API responses for extra fields, URLs for tokens, browser storage for secrets, and error pages for stack traces.'},
+  {title:'Weak password policy', severity:'Medium',
+   desc:'The app accepts trivially weak or commonly breached passwords.',
+   payload:'password123',
+   idea:'Try common passwords, single-character, and known-breached values. Check lockout and rate limiting too.'},
+  {title:'Verbose error messages', severity:'Low',
+   desc:'Stack traces or internal paths leak in error responses.',
+   payload:'Send an invalid ID to trigger a server error',
+   idea:'Fuzz every endpoint. Look for stack traces, SQL errors, framework versions, file paths.'},
+  {title:'Missing security headers', severity:'Low',
+   desc:'Response is missing HSTS, CSP, X-Frame-Options, etc.',
+   payload:'Inspect response headers in DevTools or a proxy',
+   idea:'Check headers on every response, including error pages and static assets.'},
+  {title:'Insecure cookies', severity:'Medium',
+   desc:'Session cookies missing Secure / HttpOnly / SameSite attributes.',
+   payload:'Set-Cookie: session=abc; Path=/',
+   idea:'Inspect cookies in DevTools. Check Secure, HttpOnly, SameSite, Domain, and Path for every cookie.'},
+  {title:'CORS misconfiguration', severity:'Medium',
+   desc:'Access-Control-Allow-Origin reflects any origin, or allows credentials from untrusted origins.',
+   payload:'Origin: https://evil.example',
+   idea:'Send a cross-origin request with credentials. Check ACAO and ACAC in the response.'},
+];
+
+function renderVulns(){
+  const el = document.getElementById('vulnList');
+  const sevCls = s => s === 'Critical' ? 'badge-high' : s === 'High' ? 'badge-high' : s === 'Medium' ? 'badge-medium' : 'badge-low';
+
+  el.innerHTML = VULNS.map(v => `
+    <div class="vuln-card">
+      <div class="vuln-head">
+        <div>
+          <div class="vuln-title">${escapeHtml(v.title)}</div>
+          <div class="vuln-desc">${escapeHtml(v.desc)}</div>
+        </div>
+        <span class="badge ${sevCls(v.severity)}">${escapeHtml(v.severity)}</span>
+      </div>
+      <div class="vuln-example">${escapeHtml(v.payload)}</div>
+      <div class="vuln-body"><b>Test idea:</b> ${escapeHtml(v.idea)}</div>
+    </div>
+  `).join('');
+}
+
+/* =========================================================
+   11 AUDIT LOG
+========================================================= */
+function renderAudit(){
+  const el = document.getElementById('auditList');
+  if (!state.audit.length){
+    el.innerHTML = `<div class="empty"><span class="icon">📋</span><strong>No events yet</strong></div>`;
+    return;
+  }
+
+  el.innerHTML = state.audit.slice(0, 40).map(a => {
+    const cls = a.type === 'ok' ? 'badge-pass' : a.type === 'error' ? 'badge-fail' : a.type === 'warn' ? 'badge-medium' : 'badge-info';
+    return `
+      <div style="display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px">
+        <div class="tiny" style="min-width:80px">${new Date(a.time).toLocaleTimeString()}</div>
+        <div><span class="badge ${cls}">${escapeHtml(a.type.toUpperCase())}</span> ${escapeHtml(a.msg)}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+/* =========================================================
+   12 SCENARIOS
+========================================================= */
+const SCENARIOS = [
+  {id:'s1',  title:'XSS input is escaped in safe render',      steps:'Enter <script>alert(1)</script> → Render safely.', expected:'Payload is shown as text, never executed.'},
+  {id:'s2',  title:'Suspicious XSS patterns are flagged',      steps:'Enter <img src=x onerror=alert(1)> → Render safely.', expected:'Warning box lists "Event handler attribute".'},
+  {id:'s3',  title:'Injection detector flags tautology',       steps:'Enter \' OR 1=1 -- → Analyze.', expected:'Tautology and SQL comment patterns detected.'},
+  {id:'s4',  title:'Injection detector handles UNION SELECT',  steps:'Enter \' UNION SELECT ... → Analyze.', expected:'UNION SELECT pattern detected.'},
+  {id:'s5',  title:'Password policy shows all rules live',     steps:'Type a password → watch rules turn green.', expected:'Rules update per keystroke; meter reflects strength.'},
+  {id:'s6',  title:'Common password is flagged',               steps:'Type "password" → check warnings.', expected:'"Common password" warning appears.'},
+  {id:'s7',  title:'CSRF: valid token is accepted',            steps:'Click "Submit with valid token".', expected:'200 OK; audit log records success.'},
+  {id:'s8',  title:'CSRF: missing token is rejected',          steps:'Click "Submit without token".', expected:'403 Forbidden; audit log records block.'},
+  {id:'s9',  title:'CSRF: wrong token is rejected',            steps:'Click "Submit with wrong token".', expected:'403 Forbidden.'},
+  {id:'s10', title:'IDOR: cross-user access is denied',        steps:'Sign in as Alice → Try access on Bob’s record.', expected:'403 Forbidden; row marked Denied.'},
+  {id:'s11', title:'IDOR: own record is accessible',           steps:'Sign in as Alice → Try access on Alice’s record.', expected:'200 OK; row marked Allowed.'},
+  {id:'s12', title:'IDOR: unauthenticated access is denied',   steps:'Sign out → Try access on any record.', expected:'401 Unauthorized.'},
+  {id:'s13', title:'Session times out after idle',             steps:'Start session → wait 5 min (or watch idle counter).', expected:'Session marked Inactive on timeout.'},
+  {id:'s14', title:'Remember me extends session timeout',      steps:'Enable Remember me → start session.', expected:'Timeout becomes 30 minutes instead of 5.'},
+  {id:'s15', title:'Account locks after 3 failed attempts',    steps:'Click "Simulate failed login" 3 times.', expected:'Status becomes Locked; 4th attempt is refused.'},
+  {id:'s16', title:'Rate limit returns 429 after 5 requests',  steps:'Click "Send request" 6 times quickly.', expected:'6th response is 429 Too Many Requests.'},
+  {id:'s17', title:'Rate limit window resets after 10s',       steps:'Send 6 requests → wait 10s → send again.', expected:'Counter resets; request is accepted again.'},
+  {id:'s18', title:'Encoding comparison is correct',           steps:'Enter <script> in Encoding → compare outputs.', expected:'HTML shows &lt;script&gt;; URL shows %3Cscript%3E.'},
+  {id:'s19', title:'Security headers checklist works',         steps:'Tick each header in Security Headers.', expected:'Progress counter updates to 8 / 8.'},
+  {id:'s20', title:'Audit log records all events',             steps:'Perform several actions → view Audit Log.', expected:'Events are timestamped and typed (ok/warn/error/info).'},
+];
+
+function renderScenarios(){
+  const el = document.getElementById('scenarioArea');
+  el.innerHTML = SCENARIOS.map(s => {
+    const done = !!state.scenarioDone[s.id];
+    return `
+      <label class="scenario ${done ? 'done' : ''}" for="sc-${s.id}">
+        <input type="checkbox" id="sc-${s.id}" data-action="toggleScenario" data-id="${s.id}" ${done ? 'checked' : ''}>
+        <div>
+          <div class="s-title">${escapeHtml(s.title)}</div>
+          <div class="s-body"><b>Steps:</b> ${escapeHtml(s.steps)}</div>
+          <div class="s-body"><b>Expected:</b> ${escapeHtml(s.expected)}</div>
+        </div>
+      </label>
+    `;
+  }).join('');
+
+  const doneCount = SCENARIOS.filter(s => state.scenarioDone[s.id]).length;
+  document.getElementById('scenarioProgress').textContent = `${doneCount} / ${SCENARIOS.length}`;
+}
+
+/* =========================================================
+   EVENT DELEGATION
+========================================================= */
+document.addEventListener('click', e => {
+  const btn = e.target.closest('[data-action]');
+  if (!btn) return;
+  const action = btn.dataset.action;
+
+  if (action === 'idorLogin') idorLogin(btn.dataset.user);
+  else if (action === 'idorLogout') idorLogout();
+  else if (action === 'idorAccess') idorAccess(btn.dataset.id);
+  else if (action === 'toggleScenario') {
+    state.scenarioDone[btn.dataset.id] = btn.checked;
+    renderScenarios();
+    log(`Scenario ${btn.dataset.id} marked ${btn.checked ? 'done' : 'not done'}`);
+  }
+  else if (action === 'toggleHeader') {
+    state.headersDone[btn.dataset.key] = btn.checked;
+    renderHeaders();
+    log(`Header ${btn.dataset.key} marked ${btn.checked ? 'verified' : 'not verified'}`);
+  }
+  else if (action === 'resetDemo') resetDemo();
+});
+
+/* =========================================================
+   RESET
+========================================================= */
+function resetDemo(){
+  state.audit = [];
+  state.scenarioDone = {};
+  state.headersDone = {};
+  state.idorUser = null;
+  state.sessionActive = false;
+  state.sessionIdle = 0;
+  if (state.sessionTimer) clearInterval(state.sessionTimer);
+  state.sessionTimer = null;
+  state.failAttempts = 0;
+  state.locked = false;
+  state.rlCount = 0;
+  state.rlWindowStart = 0;
+  if (state.rlTimer){ clearInterval(state.rlTimer); state.rlTimer = null; }
+
+  document.getElementById('xssInput').value = '';
+  document.getElementById('xssSafeOut').textContent = '—';
+  document.getElementById('xssRawOut').textContent = '—';
+  document.getElementById('xssWarn').style.display = 'none';
+  document.getElementById('injInput').value = '';
+  document.getElementById('injResult').innerHTML = '';
+  document.getElementById('pwdInput').value = '';
+  document.getElementById('idorOut').textContent = '—';
+  document.getElementById('csrfGoodOut').textContent = '—';
+  document.getElementById('csrfBadOut').textContent = '—';
+  document.getElementById('rlLog').innerHTML = '<li><span class="tiny">No requests sent yet.</span></li>';
+
+  initCsrf();
+  updatePassword();
+  renderIdor();
+  renderSession();
+  renderLockout();
+  renderRl();
+  renderHeaders();
+  renderEncoding();
+  renderAudit();
+  renderScenarios();
+
+  log('Demo reset', 'info');
+}
+
+/* =========================================================
+   INIT
+========================================================= */
+renderHeaders();
+renderVulns();
+renderAudit();
+renderScenarios();
+log('SecureCart Lab loaded — every action is safe and simulated', 'ok');
+</script>
+</body>
+</html>
